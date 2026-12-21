@@ -1,4 +1,4 @@
-# Chaze
+# Chaze..
 
 A calm workout journal. Type what you did in plain words; the app turns each day into a structured entry and a collectible card you can scroll through and share. Built from the product plan: phase 1 (MVP) as an installable, offline-first web app (PWA). No account, no server, no build step. All data stays on the device.
 
@@ -59,7 +59,7 @@ scripts/                dev server and icon generator
 
 The name and logo are placeholders and designed to be changed in a few places:
 
-1. **Name:** `js/config.js` (`APP_NAME`, `APP_SHORT_NAME`, `APP_MARK`), `name` / `short_name` in `manifest.webmanifest`, the `<title>` and `apple-mobile-web-app-title` in `index.html`.
+1. **Name:** `js/config.js` (`APP_NAME`, `APP_SHORT_NAME`, `APP_SLUG` (file names), `APP_MARK`), `name` / `short_name` in `manifest.webmanifest`, the `<title>` and `apple-mobile-web-app-title` in `index.html`.
 2. **Logo:** replace `icons/icon.svg` and `icons/icon-maskable.svg`, then run `npm run icons` (needs Playwright) to regenerate the PNGs, or drop in your own `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and `apple-touch-icon.png`.
 3. Bump `VERSION` in `sw.js` so installed copies pick up the change.
 

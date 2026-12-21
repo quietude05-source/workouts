@@ -217,7 +217,7 @@
       try {
         const canvas = await DB.card.exportCanvas(entry, b.dataset.f);
         const blob = await DB.card.canvasToBlob(canvas);
-        const file = new File([blob], `${DB.config.APP_NAME.toLowerCase()}-${entry.date}.png`, { type: 'image/png' });
+        const file = new File([blob], `${DB.config.APP_SLUG}-${entry.date}.png`, { type: 'image/png' });
         s.close();
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try { await navigator.share({ files: [file], title: DB.config.APP_NAME }); return; } catch (err) { if (err && err.name === 'AbortError') return; }

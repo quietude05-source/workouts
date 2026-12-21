@@ -64,8 +64,8 @@
     on('#s-snd', 'change', (e) => { set({ sound: e.target.checked }); DB.ui.sound('tock'); });
     on('#s-hold', 'change', (e) => set({ holdToSave: e.target.checked }));
     on('#s-rm', 'change', (e) => set({ reduceMotion: e.target.checked }));
-    on('#x-csv', 'click', () => { DB.ui.download(`${DB.config.APP_NAME.toLowerCase()}-${DB.format.dateKey()}.csv`, DB.store.exportCSV(), 'text/csv'); DB.ui.toast('CSV exported.'); });
-    const json = () => { DB.ui.download(`${DB.config.APP_NAME.toLowerCase()}-backup-${DB.format.dateKey()}.json`, DB.store.exportJSON(), 'application/json'); DB.ui.toast('Backup saved.'); };
+    on('#x-csv', 'click', () => { DB.ui.download(`${DB.config.APP_SLUG}-${DB.format.dateKey()}.csv`, DB.store.exportCSV(), 'text/csv'); DB.ui.toast('CSV exported.'); });
+    const json = () => { DB.ui.download(`${DB.config.APP_SLUG}-backup-${DB.format.dateKey()}.json`, DB.store.exportJSON(), 'application/json'); DB.ui.toast('Backup saved.'); };
     on('#x-json', 'click', json);
     on('#x-bak', 'click', json);
     on('#x-imp', 'click', async () => {
