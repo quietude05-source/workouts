@@ -357,3 +357,26 @@ button.chip.read { cursor: pointer; }
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .01ms !important; transition-duration: .15s !important; }
 @media (prefers-reduced-motion: reduce) { .card.is-motion { animation: none; background-size: cover; } .box.breathe { animation: none !important; } }
 @media (min-width: 700px) { .space-in { padding: 0 32px; } }
+
+/* ---------- install banner ---------- */
+.install-banner { position: fixed; z-index: 70; left: 50%; top: calc(var(--safe-t) + 10px); width: min(calc(100% - 24px), 520px); display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 12px; border-radius: 26px; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 0 0 1px var(--line), 0 18px 40px -16px rgba(var(--shadow), .45); transform: translate(-50%, -140%); opacity: 0; transition: transform .6s var(--ease), opacity .3s; }
+.install-banner.show { transform: translate(-50%, 0); opacity: 1; }
+.ib-icon { flex: none; width: 46px; height: 46px; border-radius: 14px; box-shadow: 0 6px 14px -6px rgba(224, 122, 95, .7); }
+.ib-text { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+.ib-text b { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ib-text span { font-size: .74rem; color: var(--ink-soft); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ib-btn { flex: none; position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 6px; padding: .7rem 1.05rem; border-radius: 999px; color: #fff; font-weight: 800; font-size: .88rem; letter-spacing: .01em; background: linear-gradient(135deg, #F29A7F, #E07A5F 55%, #D4634A); box-shadow: 0 8px 18px -6px rgba(224, 122, 95, .85), inset 0 1px 0 rgba(255, 255, 255, .35); animation: ib-pulse 2.8s ease-in-out infinite; transition: transform .25s var(--ease); }
+.ib-btn:active { transform: scale(.94); }
+.ib-btn::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%); transform: translateX(-120%); animation: ib-shine 3.6s ease-in-out infinite 1s; }
+.ib-btn .ico { animation: ib-bob 1.6s ease-in-out infinite; }
+.ib-x { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-soft); }
+@keyframes ib-pulse { 50% { box-shadow: 0 8px 18px -6px rgba(224, 122, 95, .85), 0 0 0 6px rgba(224, 122, 95, .16), inset 0 1px 0 rgba(255, 255, 255, .35); } }
+@keyframes ib-shine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@keyframes ib-bob { 50% { transform: translateY(2px); } }
+.reduce-motion .ib-btn, .reduce-motion .ib-btn::after, .reduce-motion .ib-btn .ico { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ib-btn, .ib-btn::after, .ib-btn .ico { animation: none; } }
+body.has-install .space { padding-top: calc(var(--safe-t) + 92px); transition: padding-top .4s var(--ease); }
+.install-steps { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.install-steps li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--paper); font-size: .92rem; }
+.install-steps .n { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; font-size: .78rem; display: grid; place-items: center; flex: none; }
+.install-steps .ic { color: var(--accent); flex: none; }
