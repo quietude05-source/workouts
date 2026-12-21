@@ -9,7 +9,6 @@
     APP_NAME: 'Chaze..',
     APP_SLUG: 'chaze', // used for file names (no punctuation),
     APP_SHORT_NAME: 'Chaze..',
-    APP_MARK: 'C', // single letter drawn as the small brand mark on shared cards
     VERSION: '0.1.0',
     STORAGE_KEY: 'chaze.v1'
   };

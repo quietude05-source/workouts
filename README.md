@@ -52,18 +52,18 @@ js/backgrounds.js       the 48 generated backgrounds
 js/card.js              DOM card + canvas image export
 js/store.js             localStorage data layer, import / export
 js/views/*.js           the six screens
-icons/                  placeholder logo (SVG + PNGs)
+icons/                  logo (SVG + PNGs + favicon.ico) and the original source image
 tests/                  parser tests
 scripts/                dev server and icon generator
 ```
 
-## Swapping the name and logo
+## Name and logo
 
-The name and logo are placeholders and designed to be changed in a few places:
+The logo is the eagle supplied with the project, traced into a clean vector so it stays sharp at every size. `icons/source/logo-original.png` is the original image; `scripts/build-logo.py` traces it (matching the original to within 0.2 / 255 average pixel difference) and writes `icons/icon.svg`, `icons/icon-maskable.svg`, `icons/logo-mark.svg` and `js/logo.js`. `npm run icons` then renders the PNGs (192, 512, maskable 512, Apple touch 180, favicons 16/32/48 and `favicon.ico`) straight from the SVGs.
 
-1. **Name:** `js/config.js` (`APP_NAME`, `APP_SHORT_NAME`, `APP_SLUG` (file names), `APP_MARK`), `name` / `short_name` in `manifest.webmanifest`, the `<title>` and `apple-mobile-web-app-title` in `index.html`.
-2. **Logo:** replace `icons/icon.svg` and `icons/icon-maskable.svg`, then run `npm run icons` (needs Playwright) to regenerate the PNGs, or drop in your own `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and `apple-touch-icon.png`.
-3. Bump `VERSION` in `sw.js` so installed copies pick up the change.
+To change the logo, replace `icons/source/logo-original.png` (or edit the SVGs directly), run `python3 scripts/build-logo.py` (needs `pip install potracer numpy pillow`) and `npm run icons`, then bump `VERSION` in `sw.js` so installed copies update.
+
+To rename the app: `js/config.js` (`APP_NAME`, `APP_SHORT_NAME`, `APP_SLUG` for file names), `name` / `short_name` in `manifest.webmanifest`, and the `<title>` and `apple-mobile-web-app-title` in `index.html`.
 
 ## Data
 
