@@ -1,4 +1,4 @@
-# Daybook (working name)
+# Chaze
 
 A calm workout journal. Type what you did in plain words; the app turns each day into a structured entry and a collectible card you can scroll through and share. Built from the product plan: phase 1 (MVP) as an installable, offline-first web app (PWA). No account, no server, no build step. All data stays on the device.
 
@@ -65,7 +65,7 @@ The name and logo are placeholders and designed to be changed in a few places:
 
 ## Data
 
-Stored in `localStorage` under `daybook.v1` as one JSON document. Every record carries `id`, `created` and `updated` so cloud sync and friend features can be added later without changing the shape. The plan's six tables map to: `entries` (with `items`, each carrying its `sets` or cardio fields inline), `customExercises` on top of the built-in library, and `unlocked` for backgrounds. Derived values (weekly count, streak, personal bests, totals, heatmap intensity) are computed, not stored. Export CSV gives one row per set or cardio item; JSON is a full backup that Import can merge or restore.
+Stored in `localStorage` under `chaze.v1` as one JSON document. Every record carries `id`, `created` and `updated` so cloud sync and friend features can be added later without changing the shape. The plan's six tables map to: `entries` (with `items`, each carrying its `sets` or cardio fields inline), `customExercises` on top of the built-in library, and `unlocked` for backgrounds. Derived values (weekly count, streak, personal bests, totals, heatmap intensity) are computed, not stored. Export CSV gives one row per set or cardio item; JSON is a full backup that Import can merge or restore.
 
 ## Not in this version (per the plan)
 

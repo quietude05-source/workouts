@@ -6,10 +6,10 @@
  */
 (function (DB) {
   DB.config = {
-    APP_NAME: 'Daybook',
-    APP_SHORT_NAME: 'Daybook',
-    APP_MARK: 'D', // single letter drawn as the small brand mark on shared cards
+    APP_NAME: 'Chaze',
+    APP_SHORT_NAME: 'Chaze',
+    APP_MARK: 'C', // single letter drawn as the small brand mark on shared cards
     VERSION: '0.1.0',
-    STORAGE_KEY: 'daybook.v1'
+    STORAGE_KEY: 'chaze.v1'
   };
 })(globalThis.DB = globalThis.DB || {});

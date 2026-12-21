@@ -1,6 +1,6 @@
 /* Offline-first service worker: the whole app is precached, so it works with no connection. */
-const VERSION = 'v1';
-const CACHE = `daybook-${VERSION}`;
+const VERSION = 'v2';
+const CACHE = `chaze-${VERSION}`;
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/config.js', 'js/exercises.js', 'js/format.js', 'js/parser.js', 'js/stats.js', 'js/backgrounds.js',
@@ -16,7 +16,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('daybook-') && k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('chaze-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
