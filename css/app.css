@@ -187,7 +187,8 @@ button.chip.read { cursor: pointer; }
 .c-meta { font-size: 3.1cqw; font-weight: 700; color: var(--ink-soft); }
 .c-note { font-family: var(--font-hand); font-size: 5.4cqw; line-height: 1.15; margin-top: 1.6cqw; max-width: 80%; }
 .c-sign { position: absolute; right: var(--pad); bottom: calc(var(--pad) - 1cqw); display: flex; gap: 1.6cqw; align-items: center; font-size: 2.9cqw; font-weight: 800; letter-spacing: .08em; opacity: .8; }
-.c-sign .mark { display: inline-grid; place-items: center; width: 5cqw; height: 5cqw; border-radius: 50%; border: .5cqw solid currentColor; font-family: var(--font-display); font-size: 3cqw; }
+.c-sign .mark { display: inline-block; width: 7.5cqw; line-height: 0; }
+.c-sign .logo-mark { width: 100%; height: auto; display: block; }
 .layout-poster .c-hero { margin-top: 2cqw; }
 .layout-poster .c-hero-num { font-size: 44cqw; line-height: .9; }
 .layout-poster .c-hero-unit { font-size: 8cqw; }

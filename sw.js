@@ -1,13 +1,13 @@
 /* Offline-first service worker: the whole app is precached, so it works with no connection. */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = `chaze-${VERSION}`;
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/config.js', 'js/exercises.js', 'js/format.js', 'js/parser.js', 'js/stats.js', 'js/backgrounds.js',
+  'js/config.js', 'js/logo.js', 'js/exercises.js', 'js/format.js', 'js/parser.js', 'js/stats.js', 'js/backgrounds.js',
   'js/icons.js', 'js/store.js', 'js/card.js', 'js/ui.js', 'js/install.js',
   'js/views/today.js', 'js/views/daycard.js', 'js/views/journal.js', 'js/views/exercises.js',
   'js/views/overview.js', 'js/views/settings.js', 'js/app.js',
-  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
+  'icons/icon.svg', 'icons/logo-mark.svg', 'icons/favicon.ico', 'icons/favicon-16.png', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {

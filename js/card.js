@@ -79,7 +79,7 @@
       `<p class="c-empty">${m.isRest ? 'A quiet day. Rest counts.' : esc(entry.rawText.slice(0, 120))}</p>`;
     const photo = m.photo && (layout === 'classic' || layout === 'poster') ? `<img class="c-photo" alt="" src="${m.photo}">` : '';
     const footBits = [m.duration, m.mood, m.hasPB ? '★ personal best' : ''].filter(Boolean).map(esc).join(' · ');
-    const footer = `<div class="c-foot"><div class="c-meta">${footBits}</div>${m.note ? `<div class="c-note">${esc(m.note)}</div>` : ''}<div class="c-sign"><span class="mark">${esc(DB.config.APP_MARK)}</span><span>${esc(m.initials)}</span></div></div>`;
+    const footer = `<div class="c-foot"><div class="c-meta">${footBits}</div>${m.note ? `<div class="c-note">${esc(m.note)}</div>` : ''}<div class="c-sign"><span class="mark">${DB.logo.svg(40)}</span><span>${esc(m.initials)}</span></div></div>`;
 
     if (layout === 'receipt') {
       el.innerHTML = `<div class="c-receipt"><div class="r-head">${esc(DB.config.APP_NAME.toUpperCase())}</div><div class="r-sub">${esc(m.weekdayName.toUpperCase())} ${esc(m.day)} ${esc(m.monthName.toUpperCase())} ${m.year}</div><div class="r-rule"></div>
@@ -90,7 +90,7 @@
     } else if (layout === 'poster') {
       el.innerHTML = `<div class="c-top">${dateBlock}${glyph}</div>${heroHtml}${photo}${list}${footer}`;
     } else if (layout === 'minimal') {
-      el.innerHTML = `<div class="c-top">${dateBlock}${glyph}</div><div class="c-min-line">${esc(m.lines.length ? m.lines.map((l) => l.name).slice(0, 2).join(' · ') + (m.count > 2 ? ` +${m.count - 2}` : '') : (m.isRest ? 'Rest day' : 'Showed up'))}<small>${esc([m.hero.value + ' ' + m.hero.unit, m.duration].filter((x) => x && x.trim()).join(' · '))}</small></div><div class="c-sign"><span class="mark">${esc(DB.config.APP_MARK)}</span><span>${esc(m.initials)}</span></div>`;
+      el.innerHTML = `<div class="c-top">${dateBlock}${glyph}</div><div class="c-min-line">${esc(m.lines.length ? m.lines.map((l) => l.name).slice(0, 2).join(' · ') + (m.count > 2 ? ` +${m.count - 2}` : '') : (m.isRest ? 'Rest day' : 'Showed up'))}<small>${esc([m.hero.value + ' ' + m.hero.unit, m.duration].filter((x) => x && x.trim()).join(' · '))}</small></div><div class="c-sign"><span class="mark">${DB.logo.svg(40)}</span><span>${esc(m.initials)}</span></div>`;
     } else {
       el.innerHTML = `<div class="c-top">${dateBlock}${glyph}</div>${heroHtml}${photo}${list}${footer}`;
     }
@@ -167,9 +167,19 @@
     ctx.fillStyle = ink;
 
     const sign = () => {
-      T(11, FONT.ui, 700); ctx.fillStyle = ink; ctx.globalAlpha = 0.8; ctx.textAlign = 'right';
-      ctx.fillText(`${DB.config.APP_MARK}${m.initials ? '  ' + m.initials : ''}`, x1, oy + ch - pad + 4 * u);
-      ctx.globalAlpha = 1; ctx.textAlign = 'left';
+      // logo mark + initials, bottom right
+      const markW = 26 * u; const markH = markW * (86 / 168);
+      const by = oy + ch - pad + 4 * u;
+      let right = x1;
+      if (m.initials) {
+        T(11, FONT.ui, 800); ctx.fillStyle = ink; ctx.globalAlpha = 0.8; ctx.textAlign = 'right';
+        ctx.fillText(m.initials, right, by); right -= ctx.measureText(m.initials).width + 8 * u;
+        ctx.textAlign = 'left';
+      }
+      ctx.globalAlpha = 0.8;
+      ctx.save(); ctx.translate(right - markW, by - markH + 2 * u); ctx.scale(markW / 168, markW / 168);
+      ctx.translate(-DB.logo.box[0], -DB.logo.box[1]); ctx.fillStyle = ink; ctx.fill(new Path2D(DB.logo.path));
+      ctx.restore(); ctx.globalAlpha = 1;
     };
     const header = () => {
       T(88, FONT.display, 600); ctx.fillStyle = ink; ctx.fillText(m.day, x0, oy + pad + 70 * u);
