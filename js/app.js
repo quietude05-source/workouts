@@ -8,8 +8,7 @@
     { id: 'settings', label: 'Settings', icon: 'settings' }
   ];
   let pager = null; let pebble = null; let menu = null; let current = 'today';
-  let deferredInstall = null;
-
+  
   // ---------- theme: warm paper that shifts with the light ----------
   function timeOfDay(d = new Date()) {
     const h = d.getHours();
@@ -85,26 +84,6 @@
     });
   }
 
-  // ---------- install ----------
-  function installUi() {
-    const slot = $('#install-slot');
-    if (!slot) return;
-    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-    if (standalone) { slot.textContent = ' · installed'; return; }
-    if (deferredInstall) {
-      slot.innerHTML = ' · <button class="link" id="install-btn">Install app</button>';
-      $('#install-btn').addEventListener('click', async () => {
-        deferredInstall.prompt();
-        await deferredInstall.userChoice;
-        deferredInstall = null; installUi();
-      });
-    } else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
-      slot.textContent = ' · to install: Share → Add to Home Screen';
-    }
-  }
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; installUi(); });
-  window.addEventListener('appinstalled', () => { deferredInstall = null; installUi(); });
-
   function registerSW() {
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
     window.addEventListener('load', () => {
@@ -122,7 +101,7 @@
     DB.views.exercises.mount($('#v-exercises'));
     DB.views.overview.mount($('#v-overview'));
     DB.views.settings.mount($('#v-settings'));
-    DB.store.subscribe((what) => { if (what === 'settings') applyTheme(); if (what === 'settings' || what === 'import' || what === 'erase') installUi(); });
+    DB.store.subscribe((what) => { if (what === 'settings') applyTheme(); if (what === 'settings' || what === 'import' || what === 'erase') DB.install.refresh(); });
     DB.store.refreshUnlocks();
     applyTheme();
     setInterval(applyTheme, 5 * 60 * 1000);
@@ -131,7 +110,7 @@
     current = indexOf(start) >= 0 ? start : 'today';
     updatePebble();
     requestAnimationFrame(() => go(current, false));
-    installUi();
+    DB.install.init();
     registerSW();
     document.body.classList.add('ready');
   }
