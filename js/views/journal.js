@@ -7,12 +7,23 @@
   let root = null; let list = null;
   let ui = { mode: 'stack', filter: 'all', query: '', drawer: false, calMonth: null };
 
+  // "3×8" and "3x8" are the same thing to someone searching
+  const plain = (s) => String(s).toLowerCase().replace(/×/g, 'x');
+
+  /** Everything about a day that can be searched: what was typed, the card, the date and the kind of workout. */
+  function searchText(e) {
+    const d = F.parseKey(e.date);
+    return plain([e.rawText, e.logText, e.label, e.mood, e.note, e.isRest ? 'rest day' : '',
+      F.WEEKDAYS[d.getDay()], d.getDate(), F.MONTHS[d.getMonth()], d.getFullYear(), `${d.getDate()}/${d.getMonth() + 1}`, e.date,
+      ...DB.stats.filterGroups(e),
+      ...e.items.map((i) => (DB.store.exerciseById(i.exerciseId) || i).name)].filter(Boolean).join(' '));
+  }
+
   function matches(e) {
     if (ui.filter !== 'all' && !DB.stats.filterGroups(e).has(ui.filter)) return false;
-    const q = ui.query.trim().toLowerCase();
+    const q = plain(ui.query).trim();
     if (!q) return true;
-    const hay = [e.rawText, e.label, e.mood, e.note, F.WEEKDAYS[F.parseKey(e.date).getDay()], F.MONTHS[F.parseKey(e.date).getMonth()],
-      ...e.items.map((i) => (DB.store.exerciseById(i.exerciseId) || i).name)].join(' ').toLowerCase();
+    const hay = searchText(e);
     return q.split(/\s+/).every((w) => hay.includes(w));
   }
 
@@ -23,6 +34,7 @@
 
   function render() {
     if (!root) return;
+    const typing = !!document.activeElement && document.activeElement.id === 'j-q';
     const entries = DB.store.entriesSorted('desc');
     const filtering = ui.filter !== 'all' || ui.query.trim();
     root.innerHTML = `
@@ -37,6 +49,8 @@
       </div></div>
       <div id="j-list"></div>`;
     list = $('#j-list', root);
+    // a background refresh (such as syncing) must not take the cursor away
+    if (typing && ui.drawer) $('#j-q', root).focus({ preventScroll: true });
     $('#j-filter', root).addEventListener('click', () => { ui.drawer = !ui.drawer; render(); if (ui.drawer) $('#j-q', root).focus(); });
     $('#j-mode', root).addEventListener('click', () => { ui.mode = ui.mode === 'stack' ? 'calendar' : 'stack'; DB.ui.haptic('select'); render(); });
     $('#j-q', root).addEventListener('input', (e) => { ui.query = e.target.value; drawList(); });
@@ -51,7 +65,9 @@
 
   function drawList() {
     if (!list) return;
-    if (ui.mode === 'calendar') { drawCalendar(); return; }
+    // typed words are looked up across every month, so results are listed even in Calendar mode
+    if (ui.mode === 'calendar' && !ui.query.trim()) { drawCalendar(); return; }
+    list.onclick = null;
     const settings = DB.store.settings;
     const all = DB.store.entriesSorted('desc');
     if (!all.length) {

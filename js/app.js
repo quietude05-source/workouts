@@ -76,7 +76,9 @@
         if (SPACES[i] && SPACES[i].id !== current) { current = SPACES[i].id; updatePebble(); DB.ui.haptic('select'); }
       }, 90);
     }, { passive: true });
-    window.addEventListener('resize', () => go(current, false));
+    // Only re-align the pages here. Opening the phone keyboard also resizes the window, and
+    // redrawing a page then would remove the box being typed in and close the keyboard.
+    window.addEventListener('resize', () => pager.scrollTo({ left: indexOf(current) * pager.clientWidth, behavior: 'auto' }));
     document.addEventListener('keydown', (e) => {
       if (e.target.closest('input, textarea, select') || $('.sheet-wrap') || $('.daycard-view')) return;
       const i = indexOf(current);
