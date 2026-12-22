@@ -85,10 +85,69 @@
     });
   }
 
+  // ---------- new versions ----------
+  const DRAFT_KEY = 'chaze.draft';
+  let updateBar = null;
+  let waiting = null;
+
+  function applyUpdate() {
+    // keep anything half-typed across the reload
+    const draft = DB.views.today.getDraft();
+    if (draft) { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch (e) { /* private mode */ } }
+    // already switched on by another tab: a reload is enough
+    if (waiting.state === 'activating' || waiting.state === 'activated') { location.reload(); return; }
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    waiting.postMessage('update');
+  }
+
+  function hideUpdate() {
+    if (updateBar) updateBar.remove();
+    updateBar = null;
+    document.body.classList.remove('has-update');
+  }
+
+  function offerUpdate(worker) {
+    // with no controller this is the first install, not an update
+    if (!worker || !navigator.serviceWorker.controller) return;
+    waiting = worker;
+    if (updateBar) return;
+    updateBar = html(`<div class="install-banner update-banner" role="region" aria-label="Update the app">
+      <img class="ib-icon" src="icons/icon-192.png" alt="" width="46" height="46">
+      <div class="ib-text"><b>Update available</b><span>New version is ready</span></div>
+      <button class="ib-btn" type="button">Update</button>
+      <button class="ib-x" type="button" aria-label="Later">${DB.icon('close', 16)}</button></div>`);
+    document.body.appendChild(updateBar);
+    document.body.classList.add('has-update');
+    $('.ib-btn', updateBar).addEventListener('click', applyUpdate);
+    $('.ib-x', updateBar).addEventListener('click', hideUpdate);
+    requestAnimationFrame(() => requestAnimationFrame(() => updateBar && updateBar.classList.add('show')));
+  }
+
+  function restoreDraft() {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY));
+      sessionStorage.removeItem(DRAFT_KEY);
+      if (draft) DB.views.today.restoreDraft(draft);
+    } catch (e) { /* nothing to restore */ }
+  }
+
   function registerSW() {
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Service worker failed', e));
+    window.addEventListener('load', async () => {
+      try {
+        const reg = await navigator.serviceWorker.register('sw.js');
+        offerUpdate(reg.waiting);
+        const watch = (worker) => {
+          if (!worker) return;
+          worker.addEventListener('statechange', () => { if (worker.state === 'installed') offerUpdate(worker); });
+        };
+        watch(reg.installing);
+        reg.addEventListener('updatefound', () => watch(reg.installing));
+        // look again whenever the app comes back to the front, and now and then while it stays open
+        const check = () => { if (!document.hidden) reg.update().catch(() => {}); };
+        document.addEventListener('visibilitychange', check);
+        setInterval(check, 15 * 60 * 1000);
+      } catch (e) { console.warn('Service worker failed', e); }
     });
   }
 
@@ -112,6 +171,7 @@
     updatePebble();
     requestAnimationFrame(() => go(current, false));
     DB.install.init();
+    restoreDraft();
     registerSW();
     document.body.classList.add('ready');
   }

@@ -253,6 +253,16 @@
     focusBox();
   }
 
+  /** What is in the writing box right now, so it can survive an app update. */
+  function getDraft() {
+    const ta = $('#box', root);
+    return ta && ta.value.trim() ? { text: ta.value, writing: state.writing } : null;
+  }
+  function restoreDraft(draft) {
+    state = { writing: draft.writing, draft: draft.text };
+    render();
+  }
+
   DB.views = DB.views || {};
-  DB.views.today = { mount, render, prefill };
+  DB.views.today = { mount, render, prefill, getDraft, restoreDraft };
 })(globalThis.DB = globalThis.DB || {});
