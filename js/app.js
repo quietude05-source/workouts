@@ -173,6 +173,7 @@
     DB.install.init();
     DB.views.gate.init();
     DB.usage.init();
+    DB.feedback.init();
     restoreDraft();
     registerSW();
     document.body.classList.add('ready');

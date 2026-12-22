@@ -6,7 +6,7 @@
  * visit, with nothing about workouts and no names.
  *
  * Tabs: "Overview" (totals), "Users" (one row per anonymous user), "Daily" (visits per day),
- * "Accounts" (each person's journal, encrypted on their device; unreadable here).
+ * "Accounts" (each person's journal, encrypted on their device; unreadable here), "Feedback".
  * The stats page (stats.html on the app's site) reads them back, only with the password below.
  */
 // Change this to a password only you know, at least 8 characters, here in the Apps Script editor.
@@ -18,6 +18,8 @@ var MAX_WRONG = 10; // wrong passwords before reading pauses for 10 minutes
 var MAX_ACCOUNTS = 20000;
 var MAX_JOURNAL = 4000000; // characters in one saved journal
 var PART = 45000; // a sheet cell holds 50,000 characters, so a journal is split across cells
+var MAX_FEEDBACK = 5000;
+var FEEDBACK_HEADERS = ['ID', 'Sent', 'Name', 'Feeling (1 to 5)', 'Drawbacks', 'Ideas and improvements', 'Likes most', 'Recommend (0 to 10)', 'Card pictures wanted', 'Device', 'Browser', 'App version'];
 var ACCOUNT_HEADERS = ['Account', 'Check', 'Revision', 'Updated', 'Parts', 'Journal (locked; only its owner can open it)'];
 
 function setup() {
@@ -91,6 +93,10 @@ function read_() {
     }),
     daily: rows('Daily', 3).filter(function (r) { return r[0]; }).map(function (r) {
       return { date: Utilities.formatDate(new Date(r[0]), zone, 'yyyy-MM-dd'), visits: Number(r[1]) || 0, fresh: Number(r[2]) || 0 };
+    }),
+    feedback: rows('Feedback', FEEDBACK_HEADERS.length).filter(function (r) { return r[0]; }).reverse().slice(0, 500).map(function (r) {
+      return { sent: time(r[1]), name: String(r[2]), feeling: Number(r[3]) || 0, drawbacks: String(r[4]), ideas: String(r[5]), likes: String(r[6]),
+        recommend: r[7] === '' ? '' : Number(r[7]), wanted: String(r[8]), device: String(r[9]), browser: String(r[10]), version: String(r[11]) };
     })
   };
 }
@@ -107,6 +113,7 @@ function doPost(e) {
     data = JSON.parse(e.postData.contents);
   } catch (err) { return reply; }
   if (data && data.action === 'account') return account_(data);
+  if (data && data.action === 'feedback' && size <= 10000) return feedback_(data);
   if (size > 1000) return reply;
   if (data && data.action === 'read') return answer_(String(data.key || ''));
   if (!data || !/^[a-z0-9-]{8,40}$/i.test(data.id) || (data.event !== 'visit' && data.event !== 'install')) return reply;
@@ -123,6 +130,38 @@ function doPost(e) {
 
 function json_(body) {
   return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** One row for each person's feedback. A repeat of the same answer is not written twice. */
+function feedback_(d) {
+  // a leading apostrophe keeps typed text from being run as a formula
+  var words = function (v) {
+    var s = String(v || '').slice(0, 1000).trim();
+    return /^[=+\-@]/.test(s) ? "'" + s : s;
+  };
+  var feeling = Number(d.feeling);
+  if (!/^[a-z0-9-]{8,40}$/i.test(d.id) || !(feeling >= 1 && feeling <= 5) || !words(d.drawbacks) || !words(d.ideas)) return json_({ error: 'bad' });
+  var recommend = d.recommend === '' || d.recommend == null ? '' : Math.max(0, Math.min(10, Number(d.recommend) || 0));
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var book = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = book.getSheetByName('Feedback');
+    if (!sheet) {
+      sheet = tab_(book, 'Feedback');
+      sheet.getRange(1, 1, 1, FEEDBACK_HEADERS.length).setValues([FEEDBACK_HEADERS]).setFontWeight('bold');
+      sheet.setFrozenRows(1);
+    }
+    var last = sheet.getLastRow();
+    if (last > 1 && sheet.getRange(2, 1, last - 1, 1).createTextFinder(d.id).matchEntireCell(true).findNext()) return json_({ ok: true });
+    if (last > MAX_FEEDBACK) return json_({ error: 'full' });
+    sheet.getRange(last + 1, 1, 1, FEEDBACK_HEADERS.length).setValues([[d.id, new Date(), words(d.name).slice(0, 41), feeling,
+      words(d.drawbacks), words(d.ideas), words(d.likes), recommend, words(d.wanted), clean_(d.device), clean_(d.browser), clean_(d.version)]]);
+    return json_({ ok: true });
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /**

@@ -44,15 +44,21 @@
   const localCopy = () => /^(localhost|127\.0\.0\.1|)$/.test(location.hostname) && DB.config.STATS_URL.includes('script.google.com');
   const canSend = () => allowed() && navigator.onLine !== false && !localCopy();
 
+  /** Browser, device and app version, in the words used in the sheet. */
+  async function describe() {
+    const ua = navigator.userAgent || '';
+    return {
+      browser: name(BROWSERS, ua), device: DB.install.isIOS() && !/iphone|ipod/i.test(ua) ? 'iPad' : name(DEVICES, ua),
+      version: await appVersion()
+    };
+  }
+
   async function send(event) {
     if (!canSend()) return;
-    const ua = navigator.userAgent || '';
     const installed = event === 'install' || isInstalled();
     if (installed) write(INSTALL_SENT_KEY, '1');
     const body = JSON.stringify({
-      id: userId(), event, installed, standalone: isStandalone(),
-      browser: name(BROWSERS, ua), device: DB.install.isIOS() && !/iphone|ipod/i.test(ua) ? 'iPad' : name(DEVICES, ua),
-      version: await appVersion()
+      id: userId(), event, installed, standalone: isStandalone(), ...(await describe())
     });
     // a plain-text post needs no permission check from the server; the reply is not read
     fetch(DB.config.STATS_URL, { method: 'POST', mode: 'no-cors', keepalive: true, body }).catch(() => {});
@@ -81,5 +87,5 @@
     }
   }
 
-  DB.usage = { init, configured };
+  DB.usage = { init, configured, describe };
 })(globalThis.DB = globalThis.DB || {});

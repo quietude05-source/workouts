@@ -319,12 +319,46 @@
   }
   const cache = new Map();
 
-  function byId(id) { return all.find((b) => b.id === id) || null; }
+  // ---------- photo cards: unlocked by giving feedback ----------
+  // [name, file, how far down the picture the card should look (0 top, 1 bottom)]
+  const PHOTO_SETS = [
+    { id: 'gym', name: 'Gym Mode', items: [['Gym Floor', 'gym-floor', 0.5], ['Iron and Lime', 'iron-and-lime', 0.5],
+      ['Morning Weights', 'morning-weights', 0.5], ['Bag Work', 'bag-work', 0.65], ['Spotlight Push-ups', 'spotlight-push-ups', 0.6]] },
+    { id: 'outdoors', name: 'Great Outdoors', items: [['Sunset Rider', 'sunset-rider', 0.55], ['Summit', 'summit', 0.55],
+      ['Open Water', 'open-water', 0.4], ['Campfire', 'campfire', 0.85]] },
+    { id: 'night', name: 'Night Sky and Winter', items: [['Shooting Star', 'shooting-star', 0.2], ['Cloud Sea', 'cloud-sea', 0.5],
+      ['Snow Lanterns', 'snow-lanterns', 0.55], ['Chimney Santa', 'chimney-santa', 0.6]] },
+    { id: 'mood', name: 'Music and Mood', items: [['City Earphones', 'city-earphones', 0.25], ['Mixtape', 'mixtape', 0.6],
+      ['Vinyl', 'vinyl', 0.55], ['Rainy Window', 'rainy-window', 0.4], ['Warm Lamp', 'warm-lamp', 0.25]] },
+    { id: 'fun', name: 'Just for Fun', items: [['Hamster Lifts', 'hamster-lifts', 0.65], ['Paris Dreamer', 'paris-dreamer', 0.8]] }
+  ];
+  const LIGHT_PHOTOS = ['morning-weights']; // pale pictures take dark writing
+  const photoSets = PHOTO_SETS.map((set) => ({
+    id: set.id,
+    name: set.name,
+    items: set.items.map(([name, file, focus]) => {
+      const pale = LIGHT_PHOTOS.includes(file);
+      return {
+        id: `photo-${file}`, collection: `photo-${set.id}`, name, photo: `cards/${set.id}/${file}.jpg`, focus, locked: false, animated: false,
+        ink: pale ? INK_DARK : INK_LIGHT, inkSoft: pale ? '#47433F' : '#EAE6DF',
+        // a soft wash so the words stay readable over the picture: top, middle, bottom
+        scrim: pale ? ['rgba(255,255,255,.62)', 'rgba(255,255,255,.55)', 'rgba(255,255,255,.74)'] : ['rgba(0,0,0,.5)', 'rgba(0,0,0,.28)', 'rgba(0,0,0,.6)']
+      };
+    })
+  }));
+  const photos = photoSets.flatMap((set) => set.items);
+
+  function byId(id) { return all.find((b) => b.id === id) || photos.find((b) => b.id === id) || null; }
   function svg(bg) {
     if (!cache.has(bg.id)) cache.set(bg.id, gen[bg.gen](bg));
     return cache.get(bg.id);
   }
   function dataUri(bg) {
+    if (bg.photo) {
+      const [top, mid, bottom] = bg.scrim;
+      // a full address: a relative one would be read from the stylesheet's folder
+      return `linear-gradient(180deg,${top},${mid} 50%,${bottom}),url('${new URL(bg.photo, document.baseURI).href}')`;
+    }
     // Unquoted url() with ( ) and ' escaped, so the value is safe inside inline style attributes too.
     const enc = encodeURIComponent(svg(bg)).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27');
     return `url(data:image/svg+xml;utf8,${enc})`;
@@ -347,6 +381,6 @@
     return pick('earth');
   }
 
-  DB.backgrounds = { all, collections: COLLECTIONS.map((c) => ({ id: c.id, name: c.name, feel: c.feel })), byId, svg, dataUri, suggest,
+  DB.backgrounds = { all, collections: COLLECTIONS.map((c) => ({ id: c.id, name: c.name, feel: c.feel })), byId, svg, dataUri, suggest, photoSets,
     INK_DARK, INK_LIGHT, contrast, luminance };
 })(globalThis.DB = globalThis.DB || {});

@@ -151,7 +151,7 @@ input[type="checkbox"]:checked::after { transform: translateX(20px); }
 .today-card { margin-top: 4px; }
 
 /* ---------- the card ---------- */
-.card { --pad: 7cqw; container-type: inline-size; position: relative; width: 100%; border-radius: 28px; overflow: hidden; display: grid; flex: none; color: var(--ink); background-color: #ddd; background-image: var(--card-bg); background-size: cover; background-position: center; box-shadow: 0 24px 40px -22px color-mix(in srgb, var(--card-tint, #000) 55%, transparent), 0 6px 14px -6px rgba(var(--shadow), .25); cursor: pointer; transition: transform .35s var(--ease), box-shadow .3s; will-change: transform; }
+.card { --pad: 7cqw; container-type: inline-size; position: relative; width: 100%; border-radius: 28px; overflow: hidden; display: grid; flex: none; color: var(--ink); background-color: #ddd; background-image: var(--card-bg); background-size: cover; background-position: var(--card-pos, center); box-shadow: 0 24px 40px -22px color-mix(in srgb, var(--card-tint, #000) 55%, transparent), 0 6px 14px -6px rgba(var(--shadow), .25); cursor: pointer; transition: transform .35s var(--ease), box-shadow .3s; will-change: transform; }
 .card::before { content: ""; grid-area: 1 / 1; padding-top: 125%; } /* at least 4:5 */
 .c-inner { grid-area: 1 / 1; display: flex; flex-direction: column; padding: var(--pad); min-width: 0; }
 .card.is-motion { background-size: 170% auto; animation: drift 26s ease-in-out infinite alternate; }
@@ -228,7 +228,7 @@ input[type="checkbox"]:checked::after { transform: translateX(20px); }
 .dc-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; }
 .dc-title { font-weight: 700; font-size: .95rem; }
 .dc-stage { flex: 1; min-height: 0; overflow-y: auto; display: grid; place-items: safe center; padding: 6px 26px 14px; }
-.dc-card-slot { width: min(100%, calc((100vh - 400px) * .8), 420px); min-width: 210px; }
+.dc-card-slot { width: min(100%, calc((100vh - 455px) * .8), 420px); min-width: 210px; }
 .dc-card-slot .card { cursor: default; }
 .dc-panel { background: var(--surface); border-radius: 28px 28px 0 0; padding: 14px 16px calc(var(--safe-b) + 14px); box-shadow: 0 -16px 40px -24px rgba(var(--shadow), .4); max-width: 560px; width: 100%; margin: 0 auto; }
 .daycard-view .mood-row { margin: 10px 0 0; padding: 0 20px; }
@@ -370,3 +370,37 @@ body.has-install .update-banner { top: calc(var(--safe-t) + 96px); }
 .gate-skip { color: var(--ink-soft); font-size: .86rem; text-decoration: underline; padding: 6px; }
 /* the install banner waits until the person is in */
 body.gated .install-banner { display: none; }
+
+/* ---------- photo cards and the feedback that unlocks them ---------- */
+.card.is-photo .c-inner { text-shadow: 0 1px 10px rgba(0, 0, 0, .45); }
+.card.is-photo.ink-dark .c-inner { text-shadow: 0 1px 8px rgba(255, 255, 255, .6); }
+.card.is-photo .c-receipt { text-shadow: none; }
+.more-cards { display: flex; flex-direction: column; align-items: center; width: 100%; margin-top: 10px; padding: 9px 16px; border-radius: 18px; color: #fff; font-weight: 800; font-size: 1rem; line-height: 1.25; position: relative; overflow: hidden;
+  background: linear-gradient(110deg, #E07A5F, #B5527E 45%, #6C63C9 75%, #E07A5F); background-size: 260% 100%; box-shadow: 0 10px 22px -10px rgba(181, 82, 126, .75); animation: shimmer 5s linear infinite; }
+.more-cards small { font-weight: 600; font-size: .72rem; opacity: .92; }
+.more-cards:active { transform: scale(.98); }
+@keyframes shimmer { from { background-position: 0 0; } to { background-position: 260% 0; } }
+.reduce-motion .more-cards { animation: none; }
+@media (prefers-reduced-motion: reduce) { .more-cards { animation: none; } }
+.gallery { position: fixed; inset: 0; z-index: 90; background: var(--paper); overflow-y: auto; padding: calc(var(--safe-t) + 10px) 16px calc(var(--safe-b) + 24px); }
+.gallery-in { max-width: 520px; margin: 0 auto; }
+.gallery-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.gallery-bar h2 { margin: 0; font-size: 1.45rem; flex: 1; }
+.gallery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gallery-grid button { position: relative; aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; padding: 0; background: var(--surface); box-shadow: 0 12px 24px -16px rgba(var(--shadow), .6); }
+.gallery-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery-grid button.on { box-shadow: 0 0 0 3px var(--accent); }
+.gallery-grid span { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 10px 9px; color: #fff; font-weight: 700; font-size: .84rem; text-align: left; background: linear-gradient(transparent, rgba(0, 0, 0, .75)); }
+.gallery-grid span small { display: block; font-weight: 500; opacity: .85; }
+.fb .field { margin-bottom: 16px; }
+.fb textarea { min-height: 84px; resize: vertical; }
+.fb .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.fb .choice { padding: .45rem .8rem; border-radius: 999px; box-shadow: 0 0 0 1px var(--line); background: var(--surface); font-weight: 600; font-size: .85rem; }
+.fb .choice[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.fb .faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.fb .faces .choice { border-radius: 16px; padding: .5rem 0; font-size: .68rem; }
+.fb .faces .choice b { display: block; font-size: 1.5rem; }
+.fb .numbers { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; }
+.fb .numbers .choice { padding: .4rem 0; border-radius: 10px; }
+.fb .btn.primary { width: 100%; }
+

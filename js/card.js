@@ -65,6 +65,10 @@
     const el = document.createElement('div');
     el.className = `card layout-${layout}${m.bg.animated ? ' is-motion' : ''}${m.bg.ink === DB.backgrounds.INK_LIGHT ? ' ink-light' : ' ink-dark'}${opts.compact ? ' compact' : ''}`;
     el.style.setProperty('--card-bg', DB.backgrounds.dataUri(m.bg));
+    if (m.bg.photo) {
+      el.classList.add('is-photo');
+      el.style.setProperty('--card-pos', `center, 50% ${Math.round(m.bg.focus * 100)}%`);
+    }
     el.style.setProperty('--ink', m.bg.ink);
     el.style.setProperty('--ink-soft', m.bg.inkSoft);
     const hasPhoto = !!m.photo && (layout === 'classic' || layout === 'poster');
@@ -194,12 +198,22 @@
     const oy = (h - ch) / 2;
 
     // background (cover), animated backgrounds export as a still
-    const bgSvg = DB.backgrounds.svg(m.bg);
-    const vb = /viewBox="0 0 (\d+) (\d+)"/.exec(bgSvg);
-    const bw = +vb[1]; const bh = +vb[2];
-    const img = await loadImage(svgToUrl(bgSvg, bw * 3, bh * 3));
-    const scale = Math.max(w / (bw * 3), h / (bh * 3));
-    ctx.drawImage(img, (w - bw * 3 * scale) / 2, (h - bh * 3 * scale) / 2, bw * 3 * scale, bh * 3 * scale);
+    if (m.bg.photo) {
+      const img = await loadImage(m.bg.photo);
+      const scale = Math.max(w / img.width, h / img.height);
+      ctx.drawImage(img, (w - img.width * scale) / 2, (h - img.height * scale) * m.bg.focus, img.width * scale, img.height * scale);
+      const wash = ctx.createLinearGradient(0, 0, 0, h);
+      m.bg.scrim.forEach((colour, i) => wash.addColorStop(i / 2, colour));
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      const bgSvg = DB.backgrounds.svg(m.bg);
+      const vb = /viewBox="0 0 (\d+) (\d+)"/.exec(bgSvg);
+      const bw = +vb[1]; const bh = +vb[2];
+      const img = await loadImage(svgToUrl(bgSvg, bw * 3, bh * 3));
+      const scale = Math.max(w / (bw * 3), h / (bh * 3));
+      ctx.drawImage(img, (w - bw * 3 * scale) / 2, (h - bh * 3 * scale) / 2, bw * 3 * scale, bh * 3 * scale);
+    }
 
     const x0 = pad * u; const x1 = w - pad * u;
     const at = (y) => oy + y * u; // design units from the top of the content area

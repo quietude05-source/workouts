@@ -15,7 +15,7 @@
     if (unsub) { unsub(); unsub = null; }
     document.removeEventListener('keydown', onKey);
   }
-  function onKey(e) { if (e.key === 'Escape' && !$('.sheet-wrap')) close(); }
+  function onKey(e) { if (e.key === 'Escape' && !$('.sheet-wrap') && !$('.gallery')) close(); }
 
   function open(key) {
     const entry = DB.store.getEntry(key);
@@ -27,6 +27,7 @@
       <div class="dc-stage"><div class="dc-card-slot"></div></div>
       <div class="dc-panel">
         <div class="seg-row" id="dc-layouts" role="group" aria-label="Card layout"></div>
+        <button class="more-cards" id="dc-more"></button>
         <div class="tray" id="dc-tray" aria-label="Backgrounds"></div>
         <div class="dc-actions">
           <button class="act" data-a="edit">${DB.icon('edit', 20)}<span>Edit text</span></button>
@@ -41,6 +42,7 @@
     $('#dc-close', overlay).addEventListener('click', close);
     $('#dc-share', overlay).addEventListener('click', () => shareSheet(currentKey));
     $('.dc-actions', overlay).addEventListener('click', onAction);
+    $('#dc-more', overlay).addEventListener('click', () => { DB.ui.haptic('select'); DB.views.gallery.open(currentKey); });
     document.addEventListener('keydown', onKey);
     unsub = DB.store.subscribe((what) => { if (what === 'entry' || what === 'favorites' || what === 'unlock' || what === 'settings') render(); });
     render();
@@ -79,6 +81,7 @@
       DB.store.updateEntry(entry.date, { layout: b.dataset.layout });
     };
 
+    $('#dc-more', overlay).innerHTML = `✨ More cool cards<small>${DB.store.settings.feedbackDone ? 'Photo cards, ready to use' : 'Unlock with 1-minute feedback'}</small>`;
     renderTray(entry);
   }
 
