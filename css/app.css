@@ -173,6 +173,7 @@ input[type="checkbox"]:checked::after { transform: translateX(20px); }
 .c-bullets li::before { content: ""; position: absolute; left: .1em; top: .5em; width: .36em; height: .36em; border-radius: 50%; background: currentColor; opacity: .6; }
 .c-photo { width: 100%; height: 20cqw; object-fit: cover; border-radius: 4cqw; margin-top: 4cqw; }
 .c-foot { margin-top: auto; padding-top: 3cqw; }
+.c-foot.wide-sign { padding-bottom: 5.5cqw; }
 .c-meta { font-size: 3.1cqw; font-weight: 700; color: var(--ink-soft); }
 .c-note { font-family: var(--font-hand); font-size: 5.4cqw; line-height: 1.15; margin-top: 1.6cqw; max-width: 80%; }
 .c-sign { position: absolute; right: var(--pad); bottom: calc(var(--pad) - 1cqw); display: flex; gap: 1.6cqw; align-items: center; font-size: 2.9cqw; font-weight: 800; letter-spacing: .08em; opacity: .8; }

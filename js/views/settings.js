@@ -44,7 +44,7 @@
     root.innerHTML = `<header class="space-head"><h1 class="display">Settings</h1></header>
       <section class="panel form">
         <label class="field"><span>Your name <small>(for the greeting)</small></span><input id="s-name" value="${esc(s.name)}" placeholder="Optional" autocomplete="given-name"></label>
-        <label class="field"><span>Initials <small>(signature on shared cards)</small></span><input id="s-initials" maxlength="3" value="${esc(s.initials)}" placeholder="e.g. VK"></label>
+        <label class="field"><span>Initials <small>(signature on shared cards)</small></span><input id="s-initials" maxlength="9" autocapitalize="off" value="${esc(s.initials)}" placeholder="e.g. VK or #liftlife"><small>Less than 10 characters.</small></label>
         <label class="field"><span>Weekly target</span><div class="stepper"><button class="icon-btn" data-step="-1" aria-label="Fewer sessions">−</button><b id="s-target">${s.weeklyTarget}</b><button class="icon-btn" data-step="1" aria-label="More sessions">+</button><small>sessions a week</small></div></label>
         <label class="field"><span>Weight unit</span><select id="s-wu">${opt('kg', 'Kilograms (kg)', s.weightUnit)}${opt('lb', 'Pounds (lb)', s.weightUnit)}</select></label>
         <label class="field"><span>Distance unit</span><select id="s-du">${opt('km', 'Kilometres (km)', s.distanceUnit)}${opt('mi', 'Miles (mi)', s.distanceUnit)}</select></label>
@@ -102,7 +102,7 @@
     const set = (patch) => DB.store.updateSettings(patch);
     const on = (id, ev, fn) => { const el = $(id, root); if (el) el.addEventListener(ev, fn); };
     on('#s-name', 'change', (e) => set({ name: e.target.value.trim() }));
-    on('#s-initials', 'change', (e) => set({ initials: e.target.value.trim().toUpperCase().slice(0, 3) }));
+    on('#s-initials', 'change', (e) => set({ initials: e.target.value.trim() }));
     $$('[data-step]', root).forEach((b) => b.addEventListener('click', () => {
       const v = Math.min(14, Math.max(1, DB.store.settings.weeklyTarget + +b.dataset.step));
       DB.ui.haptic('select'); set({ weeklyTarget: v });
