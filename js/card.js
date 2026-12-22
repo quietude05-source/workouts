@@ -1,11 +1,12 @@
 /*
- * The daily card. Two renderers share one data model (cardModel):
+ * The daily card. It shows exactly what was typed, one bullet per line or comma.
+ * Two renderers share one data model (cardModel):
  *  - cardEl(): DOM card used inside the app (animated backgrounds, CSS shadows)
  *  - exportCanvas(): canvas renderer used for Share / Save as image (1080 wide, 4:5, 1:1 or 9:16)
+ * A long entry gets smaller type and then a taller card / image, so words are never cut off.
  */
 (function (DB) {
   const F = DB.format;
-  const MAX_LINES = 6;
   const FONT = {
     display: '"Fraunces", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif',
     ui: '"Manrope", "Nunito Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
@@ -16,84 +17,80 @@
     { id: 'classic', name: 'Classic' }, { id: 'poster', name: 'Poster' },
     { id: 'receipt', name: 'Receipt' }, { id: 'minimal', name: 'Minimal' }
   ];
+  // Type sizes and space for the words, in units of a 400-wide card.
+  const TYPE = {
+    classic: { max: 17, min: 10.5, height: 280, width: 344, weight: 700, font: 'ui', em: 0.56 },
+    poster: { max: 24, min: 11, height: 250, width: 344, weight: 500, font: 'display', em: 0.52 },
+    receipt: { max: 13.5, min: 10, height: 250, width: 284, weight: 400, font: 'mono', em: 0.61 },
+    minimal: { max: 24, min: 11, height: 290, width: 344, weight: 500, font: 'display', em: 0.52 }
+  };
+  const LINE = 1.35; const GAP = 0.42; const INDENT = 1.05;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function cardModel(entry, settings, pbs = {}) {
+  function cardModel(entry, settings) {
     const d = F.parseKey(entry.date);
     const bg = DB.backgrounds.byId(entry.backgroundId) || DB.backgrounds.all[0];
-    const hero = DB.stats.heroStat(entry, settings);
-    const pbList = pbs[entry.date] || [];
-    const pbIds = new Set(pbList.map((p) => DB.store.resolveId(p.exerciseId)));
-    const lines = entry.items.map((it) => {
-      const ex = DB.store.exerciseById(it.exerciseId);
-      return {
-        name: ex ? ex.name : it.name,
-        detail: F.itemSummary(it, settings),
-        star: pbIds.has(DB.store.resolveId(it.exerciseId))
-      };
-    });
-    const shown = lines.slice(0, MAX_LINES);
-    const t = DB.stats.entryTotals(entry);
-    const primary = DB.stats.primaryCategory(entry);
     const firstEx = entry.items[0] ? DB.store.exerciseById(entry.items[0].exerciseId) : null;
-    const weekday = (d.getDay() - settings.weekStart + 7) % 7 + 1;
-    const volume = Math.round(F.weightIn(t.volumeKg, 'kg', settings.weightUnit));
     return {
-      bg, hero, lines: shown, more: Math.max(0, lines.length - MAX_LINES), count: lines.length,
+      bg,
+      bullets: F.bullets(entry.rawText),
       day: String(d.getDate()), weekdayName: F.WEEKDAYS[d.getDay()], monthName: F.MONTHS[d.getMonth()],
-      year: d.getFullYear(), weekDayNum: weekday,
-      glyph: entry.isRest ? 'moon' : DB.exercises.glyphFor(firstEx || { category: primary }),
-      duration: entry.durationMin ? F.duration(entry.durationMin * 60) : '',
-      mood: entry.mood || '', note: entry.note || '', hasPB: pbList.length > 0,
-      label: entry.label || '', isRest: entry.isRest,
-      totalLine: volume > 0 ? `TOTAL VOLUME ${volume.toLocaleString('en-US')} ${settings.weightUnit}` :
-        t.distanceKm > 0 ? `TOTAL DISTANCE ${F.distance(t.distanceKm, settings.distanceUnit).toUpperCase()}` :
-          t.durationSec > 0 ? `TOTAL TIME ${F.duration(t.durationSec).toUpperCase()}` : 'TOTAL  —',
+      year: d.getFullYear(), weekDayNum: (d.getDay() - settings.weekStart + 7) % 7 + 1,
+      glyph: entry.isRest ? 'moon' : firstEx ? DB.exercises.glyphFor(firstEx) : 'pulse',
+      mood: entry.mood || '', note: entry.note || '',
       initials: settings.initials || '', photo: entry.photo
     };
+  }
+
+  /** Estimated font size (design units) at which the bullets fit the card. */
+  function fitSize(bullets, layout, hasPhoto) {
+    const t = TYPE[layout] || TYPE.classic;
+    const height = t.height - (hasPhoto ? 90 : 0);
+    for (let size = t.max; size > t.min; size -= 0.5) {
+      const perLine = Math.floor((t.width - size * INDENT) / (size * t.em));
+      const lines = bullets.reduce((n, b) => n + Math.max(1, Math.ceil(b.length / perLine)), 0);
+      if (size * (lines * LINE + (bullets.length - 1) * GAP) <= height) return size;
+    }
+    return t.min;
   }
 
   // ---------------- DOM renderer ----------------
   function cardEl(entry, opts = {}) {
     const settings = opts.settings || DB.store.settings;
-    const pbs = opts.pbs || DB.stats.personalBests(DB.store.data.entries, DB.store.resolveId);
-    const m = cardModel(entry, settings, pbs);
+    const m = cardModel(entry, settings);
     const layout = opts.layout || entry.layout || 'classic';
     const el = document.createElement('div');
     el.className = `card layout-${layout}${m.bg.animated ? ' is-motion' : ''}${m.bg.ink === DB.backgrounds.INK_LIGHT ? ' ink-light' : ' ink-dark'}${opts.compact ? ' compact' : ''}`;
     el.style.setProperty('--card-bg', DB.backgrounds.dataUri(m.bg));
     el.style.setProperty('--ink', m.bg.ink);
     el.style.setProperty('--ink-soft', m.bg.inkSoft);
+    const hasPhoto = !!m.photo && (layout === 'classic' || layout === 'poster');
+    el.style.setProperty('--fs', `${fitSize(m.bullets, layout, hasPhoto) / 4}cqw`);
     el.dataset.date = entry.date;
     el.dataset.bg = m.bg.id;
 
     const dateBlock = `<div class="c-date"><span class="c-day">${esc(m.day)}</span><span class="c-dm"><b>${esc(m.weekdayName.slice(0, 3))}</b>${esc(m.monthName.slice(0, 3))}</span></div>`;
     const glyph = `<div class="c-glyph">${DB.icon(m.glyph, 22)}<span>Day ${m.weekDayNum}</span></div>`;
-    const heroHtml = `<div class="c-hero${m.hasPB ? ' foil' : ''}"><span class="c-hero-num">${esc(m.hero.value)}</span><span class="c-hero-unit">${esc(m.hero.unit)}</span><span class="c-hero-label">${esc(m.hero.label)}</span></div>`;
-    const lineHtml = m.lines.map((l) => `<li><span class="l-name">${l.star ? DB.icon('star', 13) : ''}${esc(l.name)}</span><span class="l-detail">${esc(l.detail)}</span></li>`).join('') +
-      (m.more ? `<li class="more">+${m.more} more</li>` : '');
-    const list = m.lines.length ? `<ul class="c-lines">${lineHtml}</ul>` :
-      `<p class="c-empty">${m.isRest ? 'A quiet day. Rest counts.' : esc(entry.rawText.slice(0, 120))}</p>`;
-    const photo = m.photo && (layout === 'classic' || layout === 'poster') ? `<img class="c-photo" alt="" src="${m.photo}">` : '';
-    const footBits = [m.duration, m.mood, m.hasPB ? '★ personal best' : ''].filter(Boolean).map(esc).join(' · ');
-    const footer = `<div class="c-foot"><div class="c-meta">${footBits}</div>${m.note ? `<div class="c-note">${esc(m.note)}</div>` : ''}<div class="c-sign"><span class="mark">${DB.logo.svg(40)}</span><span>${esc(m.initials)}</span></div></div>`;
+    const list = `<ul class="c-bullets">${m.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`;
+    const photo = hasPhoto ? `<img class="c-photo" alt="" src="${m.photo}">` : '';
+    const sign = `<div class="c-sign"><span class="mark">${DB.logo.svg(40)}</span><span>${esc(m.initials)}</span></div>`;
+    const note = m.note ? `<div class="c-note">${esc(m.note)}</div>` : '';
+    const footer = `<div class="c-foot"><div class="c-meta">${esc(m.mood)}</div>${note}${sign}</div>`;
 
     if (layout === 'receipt') {
       el.innerHTML = `<div class="c-receipt"><div class="r-head">${esc(DB.config.APP_NAME.toUpperCase())}</div><div class="r-sub">${esc(m.weekdayName.toUpperCase())} ${esc(m.day)} ${esc(m.monthName.toUpperCase())} ${m.year}</div><div class="r-rule"></div>
-        <ul class="r-lines">${m.lines.map((l) => `<li><span>${l.star ? '* ' : ''}${esc(l.name.toUpperCase())}</span><span>${esc(l.detail)}</span></li>`).join('') || `<li><span>${m.isRest ? 'REST' : 'SESSION'}</span><span></span></li>`}${m.more ? `<li><span>+${m.more} MORE</span><span></span></li>` : ''}</ul>
-        <div class="r-rule"></div><div class="r-total">${esc(m.totalLine)}</div>
-        <div class="r-foot">${esc([m.duration, m.mood].filter(Boolean).join(' · ').toUpperCase())}</div>${m.note ? `<div class="c-note">${esc(m.note)}</div>` : ''}
+        ${list}<div class="r-rule"></div><div class="r-foot">${esc(m.mood.toUpperCase())}</div>${note}
         <div class="r-thanks">THANK YOU FOR SHOWING UP ${esc(m.initials ? '· ' + m.initials : '')}</div></div>`;
-    } else if (layout === 'poster') {
-      el.innerHTML = `<div class="c-top">${dateBlock}${glyph}</div>${heroHtml}${photo}${list}${footer}`;
     } else if (layout === 'minimal') {
-      el.innerHTML = `<div class="c-top">${dateBlock}${glyph}</div><div class="c-min-line">${esc(m.lines.length ? m.lines.map((l) => l.name).slice(0, 2).join(' · ') + (m.count > 2 ? ` +${m.count - 2}` : '') : (m.isRest ? 'Rest day' : 'Showed up'))}<small>${esc([m.hero.value + ' ' + m.hero.unit, m.duration].filter((x) => x && x.trim()).join(' · '))}</small></div><div class="c-sign"><span class="mark">${DB.logo.svg(40)}</span><span>${esc(m.initials)}</span></div>`;
+      el.innerHTML = `<div class="c-top">${dateBlock}${glyph}</div>${list}${sign}`;
     } else {
-      el.innerHTML = `<div class="c-top">${dateBlock}${glyph}</div>${heroHtml}${photo}${list}${footer}`;
+      el.innerHTML = `<div class="c-top">${dateBlock}${glyph}</div>${list}${photo}${footer}`;
     }
+    // the content sits in its own box so that a long entry can make the card taller than 4:5
+    el.innerHTML = `<div class="c-inner">${el.innerHTML}</div>`;
     return el;
   }
 
@@ -120,35 +117,80 @@
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
   }
-  function fit(ctx, text, maxW) {
-    if (ctx.measureText(text).width <= maxW) return text;
-    let t = text;
-    while (t.length > 1 && ctx.measureText(`${t}…`).width > maxW) t = t.slice(0, -1);
-    return `${t}…`;
-  }
-  function wrapText(ctx, text, maxW, maxLines) {
-    const words = text.split(/\s+/); const lines = []; let cur = '';
-    for (const w of words) {
-      const next = cur ? `${cur} ${w}` : w;
-      if (ctx.measureText(next).width > maxW && cur) { lines.push(cur); cur = w; } else cur = next;
+  /** Wraps to maxW, breaking words that are longer than a whole line. Nothing is dropped. */
+  function wrapText(ctx, text, maxW) {
+    const lines = []; let cur = '';
+    for (let word of text.split(/\s+/)) {
+      const next = cur ? `${cur} ${word}` : word;
+      if (ctx.measureText(next).width <= maxW) { cur = next; continue; }
+      if (cur) lines.push(cur);
+      while (word.length > 1 && ctx.measureText(word).width > maxW) {
+        let n = word.length - 1;
+        while (n > 1 && ctx.measureText(word.slice(0, n)).width > maxW) n--;
+        lines.push(word.slice(0, n)); word = word.slice(n);
+      }
+      cur = word;
     }
     if (cur) lines.push(cur);
-    return lines.slice(0, maxLines);
+    return lines;
+  }
+  /** Largest size at which the bullets fit `height`; at the minimum size they may be taller than it. */
+  function layoutBullets(ctx, bullets, t, height, u) {
+    for (let size = t.max; ; size -= 0.5) {
+      ctx.font = `${t.weight} ${size * u}px ${FONT[t.font]}`;
+      const wrapped = bullets.map((b) => wrapText(ctx, b, (t.width - size * INDENT) * u));
+      const total = size * (wrapped.reduce((n, l) => n + l.length, 0) * LINE + Math.max(0, bullets.length - 1) * GAP);
+      if (total <= height || size <= t.min) return { size, wrapped, total };
+    }
+  }
+  function drawBullets(ctx, block, t, x, y, u, color, dash) {
+    const { size, wrapped } = block;
+    ctx.font = `${t.weight} ${size * u}px ${FONT[t.font]}`;
+    ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for (const lines of wrapped) {
+      ctx.globalAlpha = 0.6;
+      if (dash) ctx.fillRect(x, y + size * LINE * 0.5 * u, size * 0.55 * u, size * 0.08 * u);
+      else { ctx.beginPath(); ctx.arc(x + size * 0.28 * u, y + size * LINE * 0.5 * u, size * 0.18 * u, 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1;
+      for (const line of lines) {
+        ctx.fillText(line, x + size * INDENT * u, y + size * LINE * 0.5 * u);
+        y += size * LINE * u;
+      }
+      y += size * GAP * u;
+    }
+    ctx.textBaseline = 'alphabetic';
   }
 
   /** Renders the card as a canvas. format: '4:5' | '1:1' | '9:16'. Resolves to an HTMLCanvasElement. */
   async function exportCanvas(entry, format = '4:5', opts = {}) {
     const settings = opts.settings || DB.store.settings;
-    const pbs = opts.pbs || DB.stats.personalBests(DB.store.data.entries, DB.store.resolveId);
     const layout = opts.layout || entry.layout || 'classic';
-    const m = cardModel(entry, settings, pbs);
+    const m = cardModel(entry, settings);
+    const t = TYPE[layout] || TYPE.classic;
     const w = 1080;
-    const h = format === '9:16' ? 1920 : format === '1:1' ? 1080 : 1350;
     const u = w / 400; // 400-unit design width, same as the SVG backgrounds
+    const baseH = format === '9:16' ? 1920 : format === '1:1' ? 1080 : 1350;
     const canvas = document.createElement('canvas');
-    canvas.width = w; canvas.height = h;
+    canvas.width = w; canvas.height = baseH;
     const ctx = canvas.getContext('2d');
     const ink = m.bg.ink; const soft = m.bg.inkSoft;
+
+    // measure first, so the image can grow when the words need more room (all values in design units)
+    const contentBase = Math.min(baseH / u, 500);
+    const pad = 28;
+    ctx.font = `500 ${19 * u}px ${FONT.hand}`;
+    const noteLines = m.note ? wrapText(ctx, m.note, (layout === 'receipt' ? 290 : 300) * u) : [];
+    const hasPhoto = !!m.photo && (layout === 'classic' || layout === 'poster');
+    const photoH = hasPhoto ? 80 : 0;
+    const top = { classic: 116, poster: 184, receipt: 122, minimal: 116 }[layout] || 116;
+    const bottom = { classic: 70, poster: 70, receipt: 118, minimal: 56 }[layout] || 70;
+    const extra = (hasPhoto ? photoH + 14 : 0) + (layout === 'minimal' ? 0 : noteLines.length * 20);
+    const block = layoutBullets(ctx, m.bullets, t, contentBase - top - bottom - extra, u);
+    const content = Math.max(contentBase, top + block.total + bottom + extra);
+    const h = Math.max(baseH, Math.ceil(content * u));
+    canvas.height = h; // also resets the drawing state
+    const ch = content * u;
+    const oy = (h - ch) / 2;
 
     // background (cover), animated backgrounds export as a still
     const bgSvg = DB.backgrounds.svg(m.bg);
@@ -158,137 +200,75 @@
     const scale = Math.max(w / (bw * 3), h / (bh * 3));
     ctx.drawImage(img, (w - bw * 3 * scale) / 2, (h - bh * 3 * scale) / 2, bw * 3 * scale, bh * 3 * scale);
 
-    // content area: 4:5 block centred vertically for taller formats
-    const ch = Math.min(h, w * 1.25);
-    const oy = (h - ch) / 2;
-    const pad = 28 * u; const x0 = pad; const x1 = w - pad;
+    const x0 = pad * u; const x1 = w - pad * u;
+    const at = (y) => oy + y * u; // design units from the top of the content area
     const T = (size, family, weight = 400) => { ctx.font = `${weight} ${size * u}px ${family}`; };
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = ink;
+    const text = (str, x, y, color, align = 'left') => { ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(str, x, y); ctx.textAlign = 'left'; };
 
     const sign = () => {
       // logo mark + initials, bottom right
       const markW = 26 * u; const markH = markW * (86 / 168);
-      const by = oy + ch - pad + 4 * u;
+      const by = at(content - pad + 4);
       let right = x1;
       if (m.initials) {
-        T(11, FONT.ui, 800); ctx.fillStyle = ink; ctx.globalAlpha = 0.8; ctx.textAlign = 'right';
-        ctx.fillText(m.initials, right, by); right -= ctx.measureText(m.initials).width + 8 * u;
-        ctx.textAlign = 'left';
+        T(11, FONT.ui, 800); ctx.globalAlpha = 0.8;
+        text(m.initials, right, by, ink, 'right'); right -= ctx.measureText(m.initials).width + 8 * u;
       }
       ctx.globalAlpha = 0.8;
       ctx.save(); ctx.translate(right - markW, by - markH + 2 * u); ctx.scale(markW / 168, markW / 168);
       ctx.translate(-DB.logo.box[0], -DB.logo.box[1]); ctx.fillStyle = ink; ctx.fill(new Path2D(DB.logo.path));
       ctx.restore(); ctx.globalAlpha = 1;
     };
-    const header = () => {
-      T(88, FONT.display, 600); ctx.fillStyle = ink; ctx.fillText(m.day, x0, oy + pad + 70 * u);
-      const dw = ctx.measureText(m.day).width;
-      T(13, FONT.ui, 700); ctx.fillStyle = soft;
-      ctx.fillText(m.weekdayName.slice(0, 3).toUpperCase(), x0 + dw + 10 * u, oy + pad + 38 * u);
-      T(13, FONT.ui, 500); ctx.fillText(m.monthName.slice(0, 3).toUpperCase(), x0 + dw + 10 * u, oy + pad + 56 * u);
-      T(12, FONT.ui, 600); ctx.textAlign = 'right'; ctx.fillStyle = soft;
-      ctx.fillText(`Day ${m.weekDayNum}`, x1, oy + pad + 20 * u); ctx.textAlign = 'left';
-      drawGlyph(ctx, m.glyph, x1 - 24 * u, oy + pad + 36 * u, 22 * u, ink);
+    const header = (daySize) => {
+      T(daySize, FONT.display, 600); text(m.day, x0, at(pad + daySize * 0.8), ink);
+      const dx = x0 + ctx.measureText(m.day).width + 10 * u;
+      T(13, FONT.ui, 800); text(m.weekdayName.slice(0, 3).toUpperCase(), dx, at(pad + daySize * 0.8 - 20), soft);
+      T(13, FONT.ui, 500); text(m.monthName.slice(0, 3).toUpperCase(), dx, at(pad + daySize * 0.8 - 2), soft);
+      T(12, FONT.ui, 600); text(`Day ${m.weekDayNum}`, x1, at(pad + 14), soft, 'right');
+      drawGlyph(ctx, m.glyph, x1 - 12 * u, at(pad + 34), 22 * u, ink);
     };
-    const hero = (y, size) => {
-      let fill = ink;
-      if (m.hasPB) {
-        const g = ctx.createLinearGradient(x0, y - size * u, x0 + 220 * u, y);
-        g.addColorStop(0, '#C79A3B'); g.addColorStop(0.45, '#F7E3A1'); g.addColorStop(0.7, '#E2B85A'); g.addColorStop(1, '#C79A3B');
-        fill = g;
-      }
-      T(size, FONT.display, 600); ctx.fillStyle = fill; ctx.fillText(m.hero.value, x0, y);
-      const nw = ctx.measureText(m.hero.value).width;
-      T(Math.max(14, size * 0.24), FONT.ui, 700); ctx.fillStyle = soft; ctx.fillText(m.hero.unit, x0 + nw + 8 * u, y);
-      T(12, FONT.ui, 600); ctx.fillText(m.hero.label.toUpperCase(), x0, y + 20 * u);
-    };
-    const list = (y, size = 15) => {
-      ctx.fillStyle = ink;
-      if (!m.lines.length) {
-        T(15, FONT.ui, 500); ctx.fillStyle = soft;
-        const msg = m.isRest ? 'A quiet day. Rest counts.' : entry.rawText.slice(0, 120);
-        wrapText(ctx, msg, x1 - x0, 3).forEach((ln, i) => ctx.fillText(ln, x0, y + i * 22 * u));
-        return y + 60 * u;
-      }
-      for (const l of m.lines) {
-        T(size, FONT.ui, 700); ctx.fillStyle = ink;
-        const star = l.star ? '★ ' : '';
-        ctx.textAlign = 'right'; T(size - 1, FONT.ui, 500); ctx.fillStyle = soft;
-        const dw = ctx.measureText(l.detail).width;
-        ctx.fillText(l.detail, x1, y);
-        ctx.textAlign = 'left'; T(size, FONT.ui, 700); ctx.fillStyle = ink;
-        ctx.fillText(fit(ctx, star + l.name, x1 - x0 - dw - 14 * u), x0, y);
-        y += (size + 12) * u;
-      }
-      if (m.more) { T(size - 1, FONT.ui, 600); ctx.fillStyle = soft; ctx.fillText(`+${m.more} more`, x0, y); y += (size + 12) * u; }
-      return y;
-    };
-    const footer = () => {
-      const fy = oy + ch - pad - 16 * u;
-      const bits = [m.duration, m.mood, m.hasPB ? '★ personal best' : ''].filter(Boolean).join(' · ');
-      T(12, FONT.ui, 600); ctx.fillStyle = soft; ctx.fillText(bits, x0, fy);
-      if (m.note) { T(19, FONT.hand, 500); ctx.fillStyle = ink; wrapText(ctx, m.note, x1 - x0 - 40 * u, 2).forEach((ln, i) => ctx.fillText(ln, x0, fy - 26 * u + i * 20 * u - (i ? 0 : 0))); }
-    };
-    const drawPhoto = async (y, ph) => {
-      if (!m.photo) return y;
-      const pimg = await loadImage(m.photo);
-      const pw = x1 - x0; const phh = ph * u;
-      ctx.save(); roundRect(ctx, x0, y, pw, phh, 16 * u); ctx.clip();
-      const s = Math.max(pw / pimg.width, phh / pimg.height);
-      ctx.drawImage(pimg, x0 + (pw - pimg.width * s) / 2, y + (phh - pimg.height * s) / 2, pimg.width * s, pimg.height * s);
-      ctx.restore();
-      return y + phh + 14 * u;
-    };
+    const noteAt = (x, y) => { T(19, FONT.hand, 500); noteLines.forEach((ln, i) => text(ln, x, y + i * 20 * u, layout === 'receipt' ? '#2B2A28' : ink)); };
 
     if (layout === 'receipt') {
-      const rw = 320 * u; const rx = (w - rw) / 2; const ry = oy + 36 * u; const rh = ch - 72 * u;
+      const rw = 328 * u; const rx = (w - rw) / 2; const rink = '#2B2A28';
+      const paperH = block.total + noteLines.length * 20 + 170;
+      const ry = at((content - paperH) / 2);
+      const py = (y) => ry + y * u;
       ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 30 * u; ctx.shadowOffsetY = 10 * u;
-      ctx.fillStyle = '#FFFDF9'; roundRect(ctx, rx, ry, rw, rh, 6 * u); ctx.fill(); ctx.restore();
-      const rink = '#2B2A28'; ctx.fillStyle = rink; ctx.textAlign = 'center';
-      T(17, FONT.mono, 700); ctx.fillText(DB.config.APP_NAME.toUpperCase(), w / 2, ry + 40 * u);
-      T(11, FONT.mono, 400); ctx.fillText(`${m.weekdayName.toUpperCase()} ${m.day} ${m.monthName.toUpperCase()} ${m.year}`, w / 2, ry + 60 * u);
-      ctx.textAlign = 'left';
-      const rule = (y) => { ctx.fillStyle = rink; ctx.globalAlpha = 0.5; T(11, FONT.mono); ctx.fillText('-'.repeat(38), rx + 14 * u, y); ctx.globalAlpha = 1; };
-      rule(ry + 80 * u);
-      let y = ry + 104 * u;
-      T(12, FONT.mono, 400);
-      const rows = m.lines.length ? m.lines : [{ name: m.isRest ? 'Rest' : 'Session', detail: '' }];
-      for (const l of rows) {
-        ctx.fillStyle = rink; ctx.textAlign = 'left';
-        ctx.fillText(fit(ctx, (l.star ? '* ' : '') + l.name.toUpperCase(), rw - 28 * u), rx + 14 * u, y);
-        y += 16 * u;
-        if (l.detail) { ctx.globalAlpha = 0.7; ctx.fillText(`   ${l.detail}`, rx + 14 * u, y); ctx.globalAlpha = 1; y += 18 * u; }
-        y += 4 * u;
-      }
-      rule(y); y += 22 * u; T(12, FONT.mono, 700); ctx.fillStyle = rink; ctx.fillText(m.totalLine, rx + 14 * u, y);
-      y += 22 * u; T(11, FONT.mono, 400); ctx.fillText([m.duration, m.mood].filter(Boolean).join(' · ').toUpperCase(), rx + 14 * u, y);
-      if (m.note) { y += 26 * u; T(18, FONT.hand, 500); ctx.fillText(fit(ctx, m.note, rw - 28 * u), rx + 14 * u, y); }
-      ctx.textAlign = 'center'; T(10, FONT.mono, 400); ctx.fillText(`THANK YOU FOR SHOWING UP ${m.initials}`, w / 2, ry + rh - 18 * u);
-      ctx.textAlign = 'left';
-    } else if (layout === 'minimal') {
-      header();
-      T(30, FONT.display, 500); ctx.fillStyle = ink;
-      const txt = m.lines.length ? m.lines.map((l) => l.name).slice(0, 2).join(' · ') : (m.isRest ? 'Rest day' : 'Showed up');
-      ctx.fillText(fit(ctx, txt, x1 - x0), x0, oy + ch / 2 + 20 * u);
-      T(14, FONT.ui, 600); ctx.fillStyle = soft;
-      ctx.fillText([`${m.hero.value} ${m.hero.unit}`.trim(), m.duration].filter(Boolean).join(' · '), x0, oy + ch / 2 + 48 * u);
-      sign();
-    } else if (layout === 'poster') {
-      header();
-      hero(oy + pad + 250 * u, 176);
-      let y = oy + pad + 300 * u;
-      y = await drawPhoto(y, 70);
-      list(Math.max(y + 10 * u, oy + ch - 190 * u), 14);
-      footer(); sign();
-    } else {
-      header();
-      hero(oy + pad + 168 * u, 96);
-      let y = oy + pad + 214 * u;
-      y = await drawPhoto(y, 80);
-      list(y + 8 * u);
-      footer(); sign();
+      ctx.fillStyle = '#FFFDF9'; roundRect(ctx, rx, ry, rw, paperH * u, 6 * u); ctx.fill(); ctx.restore();
+      T(17, FONT.mono, 700); text(DB.config.APP_NAME.toUpperCase(), w / 2, py(38), rink, 'center');
+      T(11, FONT.mono); text(`${m.weekdayName.toUpperCase()} ${m.day} ${m.monthName.toUpperCase()} ${m.year}`, w / 2, py(58), rink, 'center');
+      const rule = (y) => { ctx.globalAlpha = 0.5; T(11, FONT.mono); text('-'.repeat(44), w / 2, py(y), rink, 'center'); ctx.globalAlpha = 1; };
+      rule(78);
+      drawBullets(ctx, block, t, rx + 22 * u, py(90), u, rink);
+      let y = 90 + block.total + 20;
+      rule(y);
+      if (m.mood) { T(11, FONT.mono); text(m.mood.toUpperCase(), rx + 22 * u, py(y + 20), rink); }
+      noteAt(rx + 22 * u, py(y + 42));
+      T(10, FONT.mono); text(`THANK YOU FOR SHOWING UP ${m.initials}`.trim(), w / 2, py(paperH - 14), rink, 'center');
+      return canvas;
     }
+
+    if (layout === 'poster') header(160); else header(88);
+    if (layout === 'minimal') {
+      const free = content - top - bottom;
+      drawBullets(ctx, block, t, x0, at(top + Math.max(0, (free - block.total) / 2)), u, ink, true);
+      sign();
+      return canvas;
+    }
+    drawBullets(ctx, block, t, x0, at(top), u, ink);
+    if (hasPhoto) {
+      const pimg = await loadImage(m.photo);
+      const py = at(top + block.total + 14); const pw = x1 - x0; const ph = photoH * u;
+      ctx.save(); roundRect(ctx, x0, py, pw, ph, 16 * u); ctx.clip();
+      const s = Math.max(pw / pimg.width, ph / pimg.height);
+      ctx.drawImage(pimg, x0 + (pw - pimg.width * s) / 2, py + (ph - pimg.height * s) / 2, pimg.width * s, pimg.height * s);
+      ctx.restore();
+    }
+    const fy = content - pad - 16;
+    T(12, FONT.ui, 600); text(m.mood, x0, at(fy + 16), soft);
+    noteAt(x0, at(fy - 8 - (noteLines.length - 1) * 20));
+    sign();
     return canvas;
   }
 

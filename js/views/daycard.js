@@ -160,7 +160,7 @@
         break;
       case 'share': shareSheet(entry.date); break;
       case 'del': {
-        const ok = await DB.ui.confirm('Delete this day and its card? This can’t be undone, but a backup export keeps your history safe.', 'Delete', { danger: true, title: 'Delete this card?' });
+        const ok = await DB.ui.confirm('Delete this day, its card and its Log text? This can’t be undone, but a backup export keeps your history safe.', 'Delete', { danger: true, title: 'Delete this card?' });
         if (ok) { DB.store.deleteEntry(entry.date); close(); DB.ui.toast('Card deleted.'); }
         break;
       }
@@ -180,24 +180,18 @@
 
   function editSheet(entry) {
     const s = DB.ui.sheet({ title: 'Edit this day', tall: true,
-      body: `<textarea id="edit-box" class="box" rows="7" aria-label="Workout text">${esc(entry.rawText)}</textarea><div class="readback" id="edit-rb"></div>
+      body: `<textarea id="edit-box" class="box" rows="7" aria-label="Workout text">${esc(entry.rawText)}</textarea>
+        <p class="hint">This changes the card only. The Log keeps what you first typed.</p>
         <label class="field"><span>Note on the card</span><input id="edit-note" maxlength="140" value="${esc(entry.note || '')}" placeholder="One line, in your own hand"></label>
         <div class="sheet-btns"><button class="btn ghost" data-a="no">Cancel</button><button class="btn primary" data-a="yes">Save changes</button></div>` });
     const box = $('#edit-box', s.body);
-    const rb = $('#edit-rb', s.body);
-    const upd = () => {
-      const p = DB.store.parseText(box.value);
-      rb.innerHTML = p.items.map((i) => `<span class="chip read"><b>${esc(i.name)}</b>${F.itemSummary(i, DB.store.settings) ? ' · ' + esc(F.itemSummary(i, DB.store.settings)) : ''}</span>`).join('');
-    };
-    box.addEventListener('input', upd); upd();
     s.body.addEventListener('click', (e) => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'yes') {
         if (!box.value.trim()) { DB.ui.toast('The entry can’t be empty. Use Delete instead.'); return; }
         const note = $('#edit-note', s.body).value.trim();
-        const updated = DB.store.saveEntry(entry.date, box.value, 'replace');
+        DB.store.saveEntry(entry.date, box.value, 'replace');
         DB.store.updateEntry(entry.date, { note });
-        void updated;
         DB.store.refreshUnlocks();
       }
       s.close();

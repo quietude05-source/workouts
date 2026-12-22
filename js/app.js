@@ -1,9 +1,10 @@
-/* App shell: horizontal pager between the four spaces, the floating "pebble" menu,
+/* App shell: horizontal pager between the five spaces, the floating "pebble" menu,
  * time-of-day theming, install prompt and service worker registration. */
 (function (DB) {
   const { $, $$, html } = DB.ui;
   const SPACES = [
     { id: 'today', label: 'Today', icon: 'today' }, { id: 'journal', label: 'Journal', icon: 'journal' },
+    { id: 'log', label: 'Log', icon: 'log' },
     { id: 'overview', label: 'Overview', icon: 'overview' },
     { id: 'settings', label: 'Settings', icon: 'settings' }
   ];
@@ -98,6 +99,7 @@
     buildShell();
     DB.views.today.mount($('#v-today'));
     DB.views.journal.mount($('#v-journal'));
+    DB.views.log.mount($('#v-log'));
     DB.views.overview.mount($('#v-overview'));
     DB.views.settings.mount($('#v-settings'));
     DB.store.subscribe((what) => { if (what === 'settings') applyTheme(); if (what === 'settings' || what === 'import' || what === 'erase') DB.install.refresh(); });

@@ -19,17 +19,20 @@ To use it on a phone, host the folder anywhere static (GitHub Pages, Netlify, Cl
 
 | Space | What it does |
 | --- | --- |
-| **Today** | Greeting, week ring, the writing box with a live read-back of what the app understood, quick chips, hold-to-save, mood picker, today's card |
+| **Today** | Greeting, week ring, the writing box, quick chips, hold-to-save, mood picker, today's card |
 | **Journal** | Stack of day cards, month dividers with summaries, quiet gap strips, filter and search drawer, Calendar view (tap the grid button or pinch) |
+| **Log** | Every day's text exactly as typed into the writing box (editing a card doesn't change it), newest first, with search and jump-to-date |
 | **Day card** | Full-screen card, 4 layouts (Classic, Poster, Receipt, Minimal), background tray with 48 backgrounds, favourites (press and hold), photo, edit, duplicate as template, share as image (9:16, 1:1, 4:5), delete |
 | **Overview** | Year heatmap, weekly rhythm vs target, streak in weeks, body balance, milestones, swipeable monthly recap |
 | **Settings** | Weekly target, units, week start, theme (Auto, Light, Dusk, Night), haptics, sound, hold-to-save, default background, export CSV / JSON, import, backup |
 
 Navigation is a single floating pebble: swipe left and right between spaces, or tap the pebble for the radial menu.
 
-### Smart text entry
+### Your words on the card
 
-`js/parser.js` is a rules-based, offline parser with a ~110-entry exercise dictionary (nicknames and typos included) in `js/exercises.js`. It understands things like `bench 3x10 60kg`, `squats 5,5,5 at 80`, `pullups 3 sets till failure`, `ran 5.2 km in 31 min` (pace is calculated), `45 min cycling, around 15k`, `yoga 30 mins, felt amazing`. Anything it cannot read stays as a note. Tap a chip in the live read-back to correct it; the correction is saved as a personal alias. The original text is always stored next to the parsed data so entries can be re-parsed later.
+The card shows what you typed, unchanged: each line or comma becomes a bullet (number lists such as `5,5,5` stay together). A long entry gets smaller type and, if needed, a taller card, so nothing is cut off. The Log page keeps the text from the writing box with your own line breaks; editing a card afterwards changes the card only.
+
+`js/parser.js`, a small offline keyword parser, still runs behind the scenes for the Overview totals, Journal filters and background suggestions. It does not change what the card shows.
 
 ### Backgrounds
 
@@ -44,13 +47,13 @@ sw.js                   offline service worker (precaches everything)
 css/app.css             design tokens + all styles
 js/config.js            app name and mark: one place to rename the app
 js/exercises.js         exercise dictionary
-js/parser.js            plain text -> structured items
+js/parser.js            keyword parser for totals and filters
 js/format.js            number, unit and date helpers
 js/stats.js             streaks, personal bests, totals, milestones (derived, never stored)
 js/backgrounds.js       the 48 generated backgrounds
 js/card.js              DOM card + canvas image export
 js/store.js             localStorage data layer, import / export
-js/views/*.js           the five screens
+js/views/*.js           the screens
 icons/                  logo (SVG + PNGs + favicon.ico) and the original source image
 tests/                  parser tests
 scripts/                dev server and icon generator

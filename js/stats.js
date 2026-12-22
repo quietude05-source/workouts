@@ -23,26 +23,6 @@
     return { volumeKg, distanceKm, durationSec, heaviestKg, heaviestName };
   }
 
-  /** The single most impressive number of the day, chosen automatically. */
-  function heroStat(e, settings) {
-    const t = entryTotals(e);
-    const wu = settings.weightUnit; const du = settings.distanceUnit;
-    if (t.distanceKm > 0) {
-      const v = du === 'mi' ? t.distanceKm / F.KM_PER_MI : t.distanceKm;
-      return { value: F.trimNum(v, 1), unit: du, label: 'distance' };
-    }
-    if (t.heaviestKg > 0) {
-      return { value: F.trimNum(F.weightIn(t.heaviestKg, 'kg', wu), 1), unit: wu, label: t.heaviestName ? `heaviest · ${t.heaviestName}` : 'heaviest lift' };
-    }
-    if (t.durationSec > 0) {
-      const m = Math.round(t.durationSec / 60);
-      return { value: String(m), unit: 'min', label: 'time' };
-    }
-    if (e.items.length) return { value: String(e.items.length), unit: e.items.length === 1 ? 'exercise' : 'exercises', label: 'logged' };
-    if (e.isRest) return { value: 'Rest', unit: '', label: 'day' };
-    return { value: '✓', unit: '', label: 'showed up' };
-  }
-
   function primaryCategory(e) {
     if (e.isRest) return 'rest';
     const counts = {};
@@ -261,7 +241,7 @@
   }
 
   DB.stats = {
-    isSession, sessionList, entryTotals, heroStat, primaryCategory, filterGroups, weekCounts, streakWeeks, longestStreak,
+    isSession, sessionList, entryTotals, primaryCategory, filterGroups, weekCounts, streakWeeks, longestStreak,
     weeklyRhythm, sessionsThisWeek, daysSinceLast, personalBests, entryHasPB,
     intensity, muscleBalance, monthSummary, summaryLine, milestones, monthsActive
   };
