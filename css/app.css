@@ -10,9 +10,12 @@
   --ease: cubic-bezier(.3, 1.3, .5, 1);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
+  color-scheme: only light; /* the theme chosen in Settings wins over the phone's dark mode */
 }
 :root[data-theme="dusk"] { --paper: #EFEAF4; --surface: #F8F5FB; --ink: #2E2B38; --ink-soft: #7F7A8F; --line: rgba(46, 43, 56, .1); --shadow: 46, 43, 56; }
-:root[data-theme="night"] { --paper: #14161C; --surface: #1E2129; --ink: #ECE7DF; --ink-soft: #8D909A; --accent: #F08C70; --calm: #8CC4A8; --mist: #A9A5DB; --sun: #E9C27F; --line: rgba(236, 231, 223, .1); --shadow: 0, 0, 0; color-scheme: dark; }
+:root[data-theme="night"] { --paper: #14161C; --surface: #1E2129; --ink: #ECE7DF; --ink-soft: #8D909A; --accent: #F08C70; --calm: #8CC4A8; --mist: #A9A5DB; --sun: #E9C27F; --line: rgba(236, 231, 223, .1); --shadow: 0, 0, 0; color-scheme: only dark; }
+/* Samsung Internet looks for this query before deciding whether to recolour a page itself. */
+@media (prefers-color-scheme: dark) { :root { color-scheme: only light; } :root[data-theme="night"] { color-scheme: only dark; } }
 /* The whole app's light shifts with the time of day: a 3 to 6 percent tint over the paper. */
 :root[data-tod="dawn"] { --tint: rgba(240, 150, 110, .06); }
 :root[data-tod="dusk"] { --tint: rgba(150, 130, 220, .06); }
