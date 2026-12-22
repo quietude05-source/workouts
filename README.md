@@ -59,6 +59,10 @@ tests/                  parser tests
 scripts/                dev server, icon generator and release stamp
 ```
 
+## Browsers that override the theme
+
+The app tells browsers it handles light and dark itself, which Chrome's automatic dark theme respects. Some browsers (Samsung Internet in particular) still apply their own dark mode. In those, Settings shows the steps to turn it off, under Theme.
+
 ## Releasing changes
 
 After changing anything in the app, run `npm run release`. It stamps `sw.js` with a fingerprint of the files (`npm test` fails if you forget). Installed copies download the new version in the background and show an **Update** button; tapping it switches over and keeps anything half-typed.

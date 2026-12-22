@@ -3,6 +3,38 @@
   const { $, $$, esc } = DB.ui;
   let root = null;
 
+  /**
+   * Some browsers darken web apps with their own dark mode and ignore the theme chosen here.
+   * A page cannot reliably tell when that is happening, so the steps are shown in those browsers.
+   */
+  function themeHelp() {
+    const ua = navigator.userAgent || '';
+    let steps = null;
+    if (DB.install.platform() === 'samsung') {
+      steps = ['Open the Samsung Internet <b>≡ menu</b>, then <b>Settings</b>',
+        'Tap <b>Labs</b> and turn on <b>Use website dark theme</b>',
+        'No Labs option? Turn off the browser’s <b>Dark mode</b> instead',
+        'Close this app fully and open it again'];
+    } else if (/android/i.test(ua) && (/OPR\/|UCBrowser|MiuiBrowser|HuaweiBrowser|HeyTapBrowser|VivoBrowser|Vivaldi/.test(ua) || isForcedDark())) {
+      steps = ['Open your browser’s <b>menu</b>, then <b>Settings</b>',
+        'Turn off <b>Dark mode</b> or <b>Night mode</b> for web pages',
+        'Close this app fully and open it again'];
+    }
+    if (!steps) return '';
+    return `<div class="theme-help" role="note"><b>Theme looking dark or not changing?</b>
+      <p>Your browser’s own dark mode can override the app. To fix it:</p>
+      <ol>${steps.map((t) => `<li>${t}</li>`).join('')}</ol></div>`;
+  }
+  /** Chrome's documented check for its automatic dark theme. */
+  function isForcedDark() {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'display:none;background-color:canvas;color-scheme:light';
+    document.body.appendChild(probe);
+    const colour = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return colour !== 'rgb(255, 255, 255)';
+  }
+
   function opt(value, label, cur) { return `<option value="${value}"${String(cur) === String(value) ? ' selected' : ''}>${label}</option>`; }
 
   function render() {
@@ -18,6 +50,7 @@
         <label class="field"><span>Distance unit</span><select id="s-du">${opt('km', 'Kilometres (km)', s.distanceUnit)}${opt('mi', 'Miles (mi)', s.distanceUnit)}</select></label>
         <label class="field"><span>Week starts on</span><select id="s-ws">${opt(1, 'Monday', s.weekStart)}${opt(0, 'Sunday', s.weekStart)}${opt(6, 'Saturday', s.weekStart)}</select></label>
         <label class="field"><span>Theme</span><select id="s-theme">${opt('auto', 'Auto (follows the time of day)', s.theme)}${opt('light', 'Light', s.theme)}${opt('dusk', 'Dusk', s.theme)}${opt('night', 'Night', s.theme)}</select></label>
+        ${themeHelp()}
         <label class="field"><span>Default background</span><select id="s-bg">${opt('', 'Smart suggestion by activity', s.defaultBackground)}${bgs.map((b) => opt(b.id, b.name, s.defaultBackground)).join('')}</select></label>
       </section>
       <section class="panel form">
