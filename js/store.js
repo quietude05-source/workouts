@@ -10,7 +10,7 @@
   const F = DB.format;
   const DEFAULT_SETTINGS = {
     name: '', initials: '', weeklyTarget: 3, weightUnit: 'kg', distanceUnit: 'km', weekStart: 1,
-    theme: 'auto', sound: false, haptics: true, holdToSave: true, defaultBackground: '', reduceMotion: false
+    theme: 'auto', sound: false, haptics: true, holdToSave: true, defaultBackground: '', reduceMotion: false, shareStats: true
   };
 
   let data = fresh();

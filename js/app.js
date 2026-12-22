@@ -171,6 +171,7 @@
     updatePebble();
     requestAnimationFrame(() => go(current, false));
     DB.install.init();
+    DB.usage.init();
     restoreDraft();
     registerSW();
     document.body.classList.add('ready');
