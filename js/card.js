@@ -78,7 +78,8 @@
     const photo = hasPhoto ? `<img class="c-photo" alt="" src="${m.photo}">` : '';
     const sign = `<div class="c-sign"><span class="mark">${DB.logo.svg(40)}</span><span>${esc(m.initials)}</span></div>`;
     const note = m.note ? `<div class="c-note">${esc(m.note)}</div>` : '';
-    const footer = `<div class="c-foot"><div class="c-meta">${esc(m.mood)}</div>${note}${sign}</div>`;
+    // a longer signature gets a line of its own under the note, so the two never overlap
+    const footer = `<div class="c-foot${note && m.initials.length > 3 ? ' wide-sign' : ''}"><div class="c-meta">${esc(m.mood)}</div>${note}${sign}</div>`;
 
     if (layout === 'receipt') {
       el.innerHTML = `<div class="c-receipt"><div class="r-head">${esc(DB.config.APP_NAME.toUpperCase())}</div><div class="r-sub">${esc(m.weekdayName.toUpperCase())} ${esc(m.day)} ${esc(m.monthName.toUpperCase())} ${m.year}</div><div class="r-rule"></div>
