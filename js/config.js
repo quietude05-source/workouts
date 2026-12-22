@@ -6,9 +6,9 @@
  */
 (function (DB) {
   DB.config = {
-    APP_NAME: 'Chaze..',
+    APP_NAME: 'Chaze',
     APP_SLUG: 'chaze', // used for file names (no punctuation),
-    APP_SHORT_NAME: 'Chaze..',
+    APP_SHORT_NAME: 'Chaze',
     VERSION: '0.1.0',
     STORAGE_KEY: 'chaze.v1',
     STATS_URL: 'https://script.google.com/macros/s/AKfycbyujddh330U6fICyeb_dKWYg-cAIB4ilXOXxV6Mnutfs_CNTxNKEMoHIMZi13YpFJDSWA/exec', // Google Apps Script web app that fills the stats sheet (see stats/README.md); empty = no stats
