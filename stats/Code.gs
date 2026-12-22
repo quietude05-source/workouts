@@ -6,6 +6,7 @@
  * visit. Nothing about workouts, and no names, is ever sent.
  *
  * Tabs: "Overview" (totals), "Users" (one row per anonymous user), "Daily" (visits per day).
+ * With Dashboard.html added, it also serves a private stats page (doGet).
  */
 var USER_HEADERS = ['User ID', 'First visit', 'Last visit', 'Visits', 'Installed', 'Installed seen', 'Last opened as', 'Browser', 'Device', 'App version'];
 var MAX_USERS = 20000; // a stop for junk traffic
@@ -48,6 +49,43 @@ function setup() {
 
 function tab_(book, name) {
   return book.getSheetByName(name) || book.insertSheet(name);
+}
+
+/**
+ * The private stats page. It opens only for the Google account that owns this script:
+ * publish it as its own web app with "Who has access: Only myself" (see stats/README.md).
+ * The check below refuses everyone else even if it is published more widely by mistake.
+ */
+function doGet() {
+  var visitor = Session.getActiveUser().getEmail();
+  if (!visitor || visitor !== Session.getEffectiveUser().getEmail()) {
+    return HtmlService.createHtmlOutput('<p>This page is private.</p>');
+  }
+  var page = HtmlService.createTemplateFromFile('Dashboard');
+  // "<" is escaped so nothing in the sheet can end the script block it is written into
+  page.data = JSON.stringify(read_()).replace(/</g, '\\u003c');
+  return page.evaluate().setTitle('App stats').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function read_() {
+  var book = SpreadsheetApp.getActiveSpreadsheet();
+  var zone = book.getSpreadsheetTimeZone();
+  var rows = function (name, width) {
+    var sheet = book.getSheetByName(name);
+    var last = sheet.getLastRow();
+    return last > 1 ? sheet.getRange(2, 1, last - 1, width).getValues() : [];
+  };
+  var time = function (v) { return v ? new Date(v).getTime() : 0; };
+  return {
+    generated: Date.now(),
+    users: rows('Users', USER_HEADERS.length).filter(function (r) { return r[0]; }).map(function (r) {
+      return { id: String(r[0]), first: time(r[1]), last: time(r[2]), visits: Number(r[3]) || 0, installed: r[4] === 'Yes' ? 'Yes' : 'No',
+        installedAt: time(r[5]), opened: String(r[6]), browser: String(r[7]), device: String(r[8]), version: String(r[9]) };
+    }),
+    daily: rows('Daily', 3).filter(function (r) { return r[0]; }).map(function (r) {
+      return { date: Utilities.formatDate(new Date(r[0]), zone, 'yyyy-MM-dd'), visits: Number(r[1]) || 0, fresh: Number(r[2]) || 0 };
+    })
+  };
 }
 
 /** The app posts here. It only ever writes; nothing can be read back. */

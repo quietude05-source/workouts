@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --page: #F7F2EA; --card: #FFFDF9; --ink: #2B2A28; --soft: #6F6A63; --line: rgba(43, 42, 40, .12); --mark: #C4603F; --good: #2F6B4F; }
+  @media (prefers-color-scheme: dark) { :root { --page: #14161C; --card: #1E2129; --ink: #ECE7DF; --soft: #A2A5B0; --line: rgba(236, 231, 223, .14); --mark: #E8805F; --good: #8CC4A8; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0; } h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  .sub { color: var(--soft); margin: 2px 0 18px; font-size: .86rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+  .tile b { display: block; font-size: 1.9rem; line-height: 1.2; } .tile span { color: var(--soft); font-size: .8rem; }
+  .chart { display: flex; align-items: flex-end; gap: 2px; height: 150px; border-bottom: 1px solid var(--line); }
+  .col { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; cursor: default; }
+  .col i { display: block; width: 100%; max-width: 24px; background: var(--mark); border-radius: 4px 4px 0 0; }
+  .col:hover i, .col:focus i { opacity: .7; }
+  .axis { display: flex; justify-content: space-between; color: var(--soft); font-size: .75rem; margin-top: 4px; }
+  .readout { color: var(--soft); font-size: .86rem; min-height: 1.45em; margin-bottom: 6px; }
+  .splits { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .splits .card { margin: 0; }
+  .bar { display: grid; grid-template-columns: 128px 1fr 36px; align-items: center; gap: 8px; margin: 7px 0; font-size: .86rem; }
+  .bar div { height: 10px; } .bar div i { display: block; height: 100%; background: var(--mark); border-radius: 0 4px 4px 0; }
+  .bar em { font-style: normal; text-align: right; color: var(--soft); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  input, select { font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  input { flex: 1; min-width: 150px; }
+  table { width: 100%; border-collapse: collapse; font-size: .84rem; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--soft); font-weight: 600; cursor: pointer; }
+  .yes { color: var(--good); font-weight: 700; }
+  details summary { cursor: pointer; color: var(--soft); font-size: .86rem; margin-top: 8px; }
+  .scroll { overflow-x: auto; }
+  @media (max-width: 640px) {
+    #users thead { display: none; }
+    #users tr { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
+    #users td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 2px 0; white-space: normal; }
+    #users td::before { content: attr(data-label); color: var(--soft); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>App stats</h1>
+  <p class="sub" id="asof"></p>
+  <section class="tiles" id="tiles"></section>
+  <section class="card">
+    <h2>Visits per day, last 30 days</h2>
+    <div class="readout" id="readout">Tap a bar to see that day.</div>
+    <div class="chart" id="chart"></div>
+    <div class="axis"><span id="from"></span><span id="to"></span></div>
+    <details><summary>Show as a table</summary><div class="scroll"><table><thead><tr><th>Date</th><th>Visits</th><th>New users</th></tr></thead><tbody id="days"></tbody></table></div></details>
+  </section>
+  <section class="splits" id="splits"></section>
+  <section class="card" style="margin-top:14px">
+    <h2>Each user</h2>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search id, browser, device" aria-label="Search users">
+      <select id="f" aria-label="Show"><option value="">Everyone</option><option value="Yes">Installed</option><option value="No">Not installed</option></select>
+      <select id="s" aria-label="Sort by"><option value="last">Latest visit first</option><option value="first">Newest users first</option><option value="visits">Most visits first</option></select>
+    </div>
+    <div class="scroll"><table id="users"><thead><tr></tr></thead><tbody></tbody></table></div>
+    <p class="sub" id="count" style="margin:10px 0 0"></p>
+  </section>
+</main>
+<script>
+  var DATA = <?!= data ?>;
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    // everything from the sheet goes in as text, never as markup
+    var el = function (tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+    var users = DATA.users;
+    var when = function (ms) { return ms ? new Date(ms).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '-'; };
+    var key = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    var daysAgo = function (n) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d; };
+    var short = function (k) { return new Date(k + 'T00:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
+    var n = function (test) { return users.filter(test).length; };
+
+    $('asof').textContent = 'From your Google Sheet, as of ' + when(DATA.generated) + '. Reload the page to refresh.';
+    var installed = n(function (u) { return u.installed === 'Yes'; });
+    [['Users', users.length], ['Installed the app', installed], ['Not installed', users.length - installed],
+      ['Total visits', users.reduce(function (a, u) { return a + u.visits; }, 0)],
+      ['Active today', n(function (u) { return u.last >= +daysAgo(0); })],
+      ['Active in 7 days', n(function (u) { return u.last >= +daysAgo(6); })],
+      ['New in 7 days', n(function (u) { return u.first >= +daysAgo(6); })]
+    ].forEach(function (t) { var d = el('div', null, 'tile'); d.appendChild(el('b', t[1].toLocaleString())); d.appendChild(el('span', t[0])); $('tiles').appendChild(d); });
+
+    var byDay = {}; DATA.daily.forEach(function (d) { byDay[d.date] = d; });
+    var month = []; for (var i = 29; i >= 0; i--) { var k = key(daysAgo(i)); month.push(byDay[k] || { date: k, visits: 0, fresh: 0 }); }
+    var max = Math.max.apply(null, month.map(function (d) { return d.visits; }).concat(1));
+    month.forEach(function (d) {
+      var col = el('div', null, 'col'); col.tabIndex = 0;
+      var text = short(d.date) + ': ' + d.visits + ' visit' + (d.visits === 1 ? '' : 's') + ', ' + d.fresh + ' new';
+      col.title = text;
+      var bar = el('i'); bar.style.height = d.visits ? Math.max(3, d.visits / max * 100) + '%' : '0';
+      col.appendChild(bar);
+      var show = function () { $('readout').textContent = text; };
+      col.addEventListener('click', show); col.addEventListener('mouseenter', show); col.addEventListener('focus', show);
+      $('chart').appendChild(col);
+    });
+    $('from').textContent = short(month[0].date); $('to').textContent = short(month[29].date);
+    DATA.daily.slice().reverse().forEach(function (d) { var tr = el('tr'); [short(d.date), d.visits, d.fresh].forEach(function (v) { tr.appendChild(el('td', v)); }); $('days').appendChild(tr); });
+
+    [['Browser', 'browser'], ['Device', 'device'], ['Last opened as', 'opened'], ['App version', 'version']].forEach(function (s) {
+      var counts = {}; users.forEach(function (u) { var v = u[s[1]] || 'Unknown'; counts[v] = (counts[v] || 0) + 1; });
+      var rows = Object.keys(counts).map(function (k) { return [k, counts[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8);
+      var card = el('div', null, 'card'); card.appendChild(el('h2', s[0]));
+      if (!rows.length) card.appendChild(el('p', 'No users yet', 'sub'));
+      rows.forEach(function (r) {
+        var row = el('div', null, 'bar'); row.appendChild(el('span', r[0]));
+        var track = el('div'); var fill = el('i'); fill.style.width = (r[1] / rows[0][1] * 100) + '%'; track.appendChild(fill); row.appendChild(track);
+        row.appendChild(el('em', r[1])); card.appendChild(row);
+      });
+      $('splits').appendChild(card);
+    });
+
+    var cols = [['User', function (u) { return u.id.slice(0, 8); }], ['First visit', function (u) { return when(u.first); }], ['Last visit', function (u) { return when(u.last); }],
+      ['Visits', function (u) { return u.visits; }], ['Installed', function (u) { return u.installed; }], ['Installed seen', function (u) { return when(u.installedAt); }],
+      ['Last opened as', function (u) { return u.opened || '-'; }], ['Browser', function (u) { return u.browser; }], ['Device', function (u) { return u.device; }], ['Version', function (u) { return u.version; }]];
+    cols.forEach(function (c) { $('users').tHead.rows[0].appendChild(el('th', c[0])); });
+    function draw() {
+      var q = $('q').value.toLowerCase(), f = $('f').value, s = $('s').value;
+      var list = users.filter(function (u) { return (!f || u.installed === f) && (u.id + ' ' + u.browser + ' ' + u.device).toLowerCase().indexOf(q) >= 0; })
+        .sort(function (a, b) { return b[s] - a[s]; });
+      var body = $('users').tBodies[0]; body.textContent = '';
+      list.slice(0, 500).forEach(function (u) {
+        var tr = el('tr');
+        cols.forEach(function (c) { var td = el('td', c[1](u), c[0] === 'Installed' && u.installed === 'Yes' ? 'yes' : ''); td.setAttribute('data-label', c[0]); if (c[0] === 'User') td.title = u.id; tr.appendChild(td); });
+        body.appendChild(tr);
+      });
+      $('count').textContent = list.length > 500 ? 'Showing 500 of ' + list.length + '. Search to narrow down.' : list.length + ' user' + (list.length === 1 ? '' : 's');
+    }
+    ['q', 'f', 's'].forEach(function (id) { $(id).addEventListener('input', draw); });
+    draw();
+  })();
+</script>
+</body>
+</html>
