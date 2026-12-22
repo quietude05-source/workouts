@@ -142,19 +142,6 @@
     if (t.durationSec >= 5400 || t.volumeKg >= 8000 || t.distanceKm >= 15) score++;
     return Math.min(4, score);
   }
-  function muscleBalance(entries, monthPrefix) {
-    const counts = {};
-    for (const e of Object.values(entries)) {
-      if (!e.date.startsWith(monthPrefix)) continue;
-      for (const it of e.items) {
-        const groups = it.muscles && it.muscles.length ? it.muscles : [];
-        const label = DB.exercises.CATEGORY_LABEL[it.category];
-        if (!groups.length && label) counts[label] = (counts[label] || 0) + 1;
-        for (const g of groups) counts[g] = (counts[g] || 0) + 1;
-      }
-    }
-    return Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  }
   function monthSummary(entries, year, month, resolveId = (x) => x) {
     const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
     const list = sessionList(entries).filter((e) => e.date.startsWith(prefix));
@@ -243,6 +230,6 @@
   DB.stats = {
     isSession, sessionList, entryTotals, primaryCategory, filterGroups, weekCounts, streakWeeks, longestStreak,
     weeklyRhythm, sessionsThisWeek, daysSinceLast, personalBests, entryHasPB,
-    intensity, muscleBalance, monthSummary, summaryLine, milestones, monthsActive
+    intensity, monthSummary, summaryLine, milestones, monthsActive
   };
 })(globalThis.DB = globalThis.DB || {});

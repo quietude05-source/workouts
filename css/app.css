@@ -247,7 +247,10 @@ input[type="checkbox"]:checked::after { transform: translateX(20px); }
 .stat span { font-size: .75rem; color: var(--ink-soft); font-weight: 600; }
 
 /* ---------- overview ---------- */
-.streak-panel { display: flex; align-items: center; gap: 18px; }
+.streak-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+.streak-text { flex: 1; min-width: 0; }
+.target-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; font-size: .92rem; }
+.target-row button:disabled { opacity: .35; }
 .streak-num { font-size: 4rem; line-height: 1; color: var(--calm); min-width: 2ch; text-align: center; flex: none; }
 .streak-panel p { margin: 2px 0 0; }
 .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
@@ -272,10 +275,6 @@ input[type="checkbox"]:checked::after { transform: translateX(20px); }
 .rhythm .bar.zero { fill: var(--line); }
 .rhythm .target { stroke: var(--ink-soft); stroke-dasharray: 3 5; opacity: .5; }
 .rhythm .target-label { font-size: 9px; fill: var(--ink-soft); }
-.bal-row { display: grid; grid-template-columns: 84px 1fr 28px; align-items: center; gap: 10px; margin: 8px 0; font-size: .88rem; font-weight: 600; }
-.bal-bar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
-.bal-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--mist), var(--accent)); }
-.bal-row em { color: var(--ink-soft); text-align: right; }
 .mile { display: flex; align-items: center; gap: 12px; padding: 7px 0; font-size: .88rem; font-weight: 600; }
 .mile-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; flex: none; color: #fff; }
 .mile.done .mile-dot { background: var(--calm); border-color: var(--calm); }
