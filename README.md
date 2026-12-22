@@ -11,7 +11,7 @@ npm start            # http://localhost:8080  (zero dependencies)
 npm test             # parser unit tests
 ```
 
-The app shows an **Install app** banner whenever it is opened in a browser and is not installed (Chrome, Edge and Android use the real install prompt; iPhone, iPad and Safari on Mac get a short Share / Add to Home Screen guide). It disappears once installed and is hidden in the installed app. Logic is in `js/install.js`.
+The app shows an **Install app** banner whenever it is opened in a browser and is not installed. Where the browser offers its own install prompt the button opens it; otherwise (Samsung Internet, Firefox, Safari, iPhone browsers, in-app browsers) it shows short steps for that browser. Closing the banner or cancelling the install hides it for two and a half minutes, then it comes back. It is hidden in the installed app. Logic is in `js/install.js`.
 
 To use it on a phone, host the folder anywhere static (GitHub Pages, Netlify, Cloudflare Pages) and choose **Add to Home Screen** (iPhone: Share, then Add to Home Screen; Android/Chrome: Install app).
 
