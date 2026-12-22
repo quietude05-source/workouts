@@ -65,8 +65,9 @@
         ${DB.usage.configured() ? `<label class="toggle"><span>Share anonymous usage stats<small>Visits, install status and browser type. Never your workouts or name.</small></span><input type="checkbox" id="s-stats" ${s.shareStats !== false ? 'checked' : ''}></label>` : ''}
         <button class="btn ghost danger-text" id="x-erase">Erase all data…</button>
       </section>
-      <p class="about hint">${esc(DB.config.APP_NAME)} · version ${esc(DB.config.VERSION)}<span id="install-slot"></span></p>`;
+      <p class="about hint">${esc(DB.config.APP_NAME)} · version ${esc(DB.config.VERSION)}<span id="version-slot"></span><span id="install-slot"></span><br><button class="link" id="x-update" type="button">Check for updates</button></p>`;
     bind();
+    DB.app.version().then((v) => { const slot = $('#version-slot', root); if (slot && v) slot.textContent = ` (${v.slice(0, 5)})`; });
   }
 
   /** What the person is told about where their workouts are. */
@@ -118,6 +119,7 @@
     on('#s-stats', 'change', (e) => set({ shareStats: e.target.checked }));
     on('#s-rm', 'change', (e) => set({ reduceMotion: e.target.checked }));
     bindAccount();
+    on('#x-update', 'click', () => DB.app.checkForUpdate());
     on('#x-erase', 'click', async () => {
       const signedIn = DB.account.signedIn;
       const ok = await DB.ui.confirm(`This deletes every entry and setting on this device${signedIn ? ' and the copy saved under your name' : ''}. It can’t be undone.`, 'Erase everything', { danger: true, title: 'Erase all data?' });

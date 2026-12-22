@@ -91,6 +91,10 @@
   const DRAFT_KEY = 'chaze.draft';
   let updateBar = null;
   let waiting = null;
+  let registration = null;
+  let snoozedUntil = 0;
+  const SNOOZE_MS = 60 * 60 * 1000; // how long the bar stays away after Later is tapped
+  const VERSION_KEY = 'chaze.version';
 
   function applyUpdate() {
     // keep anything half-typed across the reload
@@ -108,11 +112,13 @@
     document.body.classList.remove('has-update');
   }
 
+  function later() { snoozedUntil = Date.now() + SNOOZE_MS; hideUpdate(); }
+
   function offerUpdate(worker) {
     // with no controller this is the first install, not an update
     if (!worker || !navigator.serviceWorker.controller) return;
     waiting = worker;
-    if (updateBar) return;
+    if (updateBar || Date.now() < snoozedUntil) return;
     updateBar = html(`<div class="install-banner update-banner" role="region" aria-label="Update the app">
       <img class="ib-icon" src="icons/icon-192.png" alt="" width="46" height="46">
       <div class="ib-text"><b>Update available</b><span>New version is ready</span></div>
@@ -121,8 +127,42 @@
     document.body.appendChild(updateBar);
     document.body.classList.add('has-update');
     $('.ib-btn', updateBar).addEventListener('click', applyUpdate);
-    $('.ib-x', updateBar).addEventListener('click', hideUpdate);
+    $('.ib-x', updateBar).addEventListener('click', later);
     requestAnimationFrame(() => requestAnimationFrame(() => updateBar && updateBar.classList.add('show')));
+  }
+
+  /** The version this page is running. Until an update is switched on, its cache is the oldest one. */
+  async function version() {
+    try {
+      const key = (await caches.keys()).find((k) => k.startsWith('chaze-'));
+      return key ? key.slice('chaze-'.length) : '';
+    } catch (e) { return ''; }
+  }
+
+  /**
+   * A downloaded version also switches on by itself when the app is closed and opened again. No Update
+   * button is seen then, so say that it happened.
+   */
+  async function tellIfUpdated() {
+    const now = await version();
+    if (!now) return;
+    try {
+      const before = localStorage.getItem(VERSION_KEY);
+      localStorage.setItem(VERSION_KEY, now);
+      if (before && before !== now) DB.ui.toast('Updated to the latest version.');
+    } catch (e) { /* private mode */ }
+  }
+
+  /** Settings' "Check for updates": shows the Update button, or says there is nothing newer. */
+  async function checkForUpdate() {
+    if (!registration) { DB.ui.toast('Updates can’t be checked in this browser.'); return; }
+    snoozedUntil = 0;
+    try { await registration.update(); } catch (e) {
+      if (!registration.waiting) { DB.ui.toast('Couldn’t check. Are you online?'); return; }
+    }
+    if (registration.waiting) offerUpdate(registration.waiting);
+    else if (registration.installing) DB.ui.toast('Getting the new version…'); // the bar follows by itself
+    else DB.ui.toast('You have the latest version.');
   }
 
   function restoreDraft() {
@@ -138,7 +178,9 @@
     window.addEventListener('load', async () => {
       try {
         const reg = await navigator.serviceWorker.register('sw.js');
+        registration = reg;
         offerUpdate(reg.waiting);
+        tellIfUpdated();
         const watch = (worker) => {
           if (!worker) return;
           worker.addEventListener('statechange', () => { if (worker.state === 'installed') offerUpdate(worker); });
@@ -146,7 +188,12 @@
         watch(reg.installing);
         reg.addEventListener('updatefound', () => watch(reg.installing));
         // look again whenever the app comes back to the front, and now and then while it stays open
-        const check = () => { if (!document.hidden) reg.update().catch(() => {}); };
+        const check = () => {
+          if (document.hidden) return;
+          offerUpdate(reg.waiting); // it may have been put off with Later
+          reg.update().catch(() => {});
+        };
+        check(); // opening the app does not always make the browser look
         document.addEventListener('visibilitychange', check);
         setInterval(check, 15 * 60 * 1000);
       } catch (e) { console.warn('Service worker failed', e); }
@@ -181,6 +228,6 @@
     document.body.classList.add('ready');
   }
 
-  DB.app = { init, go, openDay, applyTheme, SPACES };
+  DB.app = { init, go, openDay, applyTheme, version, checkForUpdate, SPACES };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })(globalThis.DB = globalThis.DB || {});

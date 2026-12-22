@@ -16,7 +16,9 @@ from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SRC = os.path.join(ROOT, 'icons', 'source', 'logo-original.png')
-BG_HEX, FG_HEX = '#676868', '#4B4C4C'   # sampled from the original: background and eagle
+BG_HEX = '#676868'                       # sampled from the original background
+FG_HEX = '#262727'                       # darker than the original eagle (#4B4C4C), so it stands out more
+BOLD = 1.6                              # outline in source pixels, drawn in the eagle's colour to thicken it
 BG, FG = 103.5, 75.5                    # grey levels of those two colours
 UP = 8                                  # upsample factor before tracing
 
@@ -45,11 +47,13 @@ path = ''.join(parts)
 bw, bh = x1 - x0, y1 - y0
 cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
 
+INK = f'fill="{FG_HEX}" stroke="{FG_HEX}" stroke-width="{BOLD}" stroke-linejoin="round"'
+
 def tile(scale, rounded):
     """512 x 512 icon with the eagle centred; `scale` maps source pixels to icon units."""
     shape = f'<rect width="512" height="512" rx="112" fill="{BG_HEX}"/>' if rounded else f'<rect width="512" height="512" fill="{BG_HEX}"/>'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">{shape}'
-            f'<path transform="translate(256 256) scale({scale:.4f}) translate({-cx:.2f} {-cy:.2f})" fill="{FG_HEX}" d="{path}"/></svg>\n')
+            f'<path transform="translate(256 256) scale({scale:.4f}) translate({-cx:.2f} {-cy:.2f})" {INK} d="{path}"/></svg>\n')
 
 def write(rel, text):
     with open(os.path.join(ROOT, rel), 'w') as f: f.write(text)
@@ -58,12 +62,12 @@ write('icons/icon.svg', tile(372 / bw, True))                 # any-purpose icon
 write('icons/icon-maskable.svg', tile(318 / bw, False))       # maskable: keeps the eagle inside the 80% safe circle
 pad = 2
 write('icons/logo-mark.svg',
-      f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0 - pad} {y0 - pad} {bw + 2 * pad} {bh + 2 * pad}"><path fill="{FG_HEX}" d="{path}"/></svg>\n')
+      f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0 - pad} {y0 - pad} {bw + 2 * pad} {bh + 2 * pad}"><path {INK} d="{path}"/></svg>\n')
 write('js/logo.js',
       '/* The logo as a vector path (traced from icons/source/logo-original.png by scripts/build-logo.py). */\n'
       '(function (DB) {\n'
-      f"  DB.logo = {{ viewBox: '{x0} {y0} {bw} {bh}', path: '{path}',\n"
+      f"  DB.logo = {{ viewBox: '{x0 - 1} {y0 - 1} {bw + 2} {bh + 2}', box: [{x0 - 1}, {y0 - 1}, {bw + 2}, {bh + 2}], bold: {BOLD}, path: '{path}',\n"
       "    /** Inline SVG that takes its colour from the surrounding text colour. */\n"
-      "    svg(size) { return `<svg class=\"logo-mark\" width=\"${size}\" viewBox=\"${this.viewBox}\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"${this.path}\"/></svg>`; } };\n"
+      "    svg(size) { return `<svg class=\"logo-mark\" width=\"${size}\" viewBox=\"${this.viewBox}\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"${this.bold}\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"${this.path}\"/></svg>`; } };\n"
       '})(globalThis.DB = globalThis.DB || {});\n')
 print(f'eagle {bw}x{bh}px in source, {len(curves)} curves, {len(path)} path chars')
