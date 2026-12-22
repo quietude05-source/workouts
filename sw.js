@@ -1,5 +1,5 @@
 /* Offline-first service worker: the whole app is precached, so it works with no connection. */
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CACHE = `chaze-${VERSION}`;
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
