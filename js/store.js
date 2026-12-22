@@ -19,6 +19,7 @@
   function fresh() {
     return {
       version: 1,
+      textCards: true,      // cards show the typed text (older data is tidied once, see normalise)
       settings: { ...DEFAULT_SETTINGS },
       entries: {},          // dateKey -> entry
       customExercises: [],  // exercises added by the user
@@ -48,7 +49,15 @@
     for (const k of ['entries', 'aliases', 'merges', 'renames', 'unlocked']) out[k] = out[k] || {};
     out.customExercises = out.customExercises || [];
     out.favorites = out.favorites || [];
+    if (!obj.textCards) dropAutoNotes(out.entries);
     return out;
+  }
+  /** Earlier versions copied unrecognised words into the card note. The card now shows the full text. */
+  function dropAutoNotes(entries) {
+    for (const e of Object.values(entries)) {
+      const raw = (e.rawText || '').toLowerCase();
+      if (e.note && e.note.split(' · ').every((part) => raw.includes(part.trim().toLowerCase()))) e.note = '';
+    }
   }
   let saveTimer = null;
   function persist() {
@@ -83,19 +92,6 @@
     if (!ex) return null;
     return data.renames[id] ? { ...ex, name: data.renames[id] } : ex;
   }
-  function visibleExercises() {
-    return allExercises().filter((e) => !data.merges[e.id] && e.category !== 'rest')
-      .map((e) => (data.renames[e.id] ? { ...e, name: data.renames[e.id] } : e));
-  }
-  function addExercise(name, category) {
-    const id = DB.exercises.slug(name) || uid('x');
-    let ex = allExercises().find((e) => e.id === id);
-    if (ex) return ex;
-    ex = { id, name, category, muscles: [], aliases: [], builtIn: false, created: new Date().toISOString() };
-    data.customExercises.push(ex);
-    commit('exercises');
-    return ex;
-  }
   function parseContext() {
     return { weightUnit: data.settings.weightUnit, exercises: allExercises(), aliases: data.aliases };
   }
@@ -112,9 +108,8 @@
       rawText,
       items,
       label: parsed.label,
-      isRest: parsed.isRest && !items.length,
-      parsedMood: parsed.mood,
-      notes: parsed.notes,
+      // only an entry that starts by saying so is a rest day, so unknown workouts are never hidden as one
+      isRest: !items.length && /^\s*(rest|rest day|day off|off day)\b/i.test(rawText),
       durationMin: dur ? Math.round(dur / 60) : null
     };
   }
@@ -133,15 +128,10 @@
         id: uid('e'), date: key, mood: null, note: '', photo: null,
         backgroundId: null, layout: 'classic', created: now, updated: now, ...fields
       };
-    if (!entry.mood && fields.parsedMood) entry.mood = fields.parsedMood;
-    entry.note = entry.note || noteFrom(fields);
     if (!entry.backgroundId) entry.backgroundId = DB.backgrounds.suggest(entry, data.settings.defaultBackground, isUnlocked);
     data.entries[key] = entry;
     commit('entry');
     return entry;
-  }
-  function noteFrom(fields) {
-    return fields.notes && fields.notes.length ? fields.notes.join(' · ').slice(0, 140) : '';
   }
   function updateEntry(key, patch) {
     const e = data.entries[key];
@@ -163,16 +153,10 @@
     return dir === 'desc' ? list.reverse() : list;
   }
 
-  // ---------- settings & learning ----------
+  // ---------- settings ----------
   function updateSettings(patch) {
     Object.assign(data.settings, patch);
     commit('settings');
-  }
-  function learnAlias(phrase, exerciseId) {
-    phrase = (phrase || '').toLowerCase().trim();
-    if (!phrase) return;
-    data.aliases[phrase] = exerciseId;
-    commit('alias');
   }
   function toggleFavorite(bgId) {
     const i = data.favorites.indexOf(bgId);
@@ -228,18 +212,18 @@
   }
   /** One row per set (strength) or per cardio item, ready for Google Sheets. */
   function exportCSV() {
-    const rows = [['date', 'exercise', 'category', 'set', 'reps', 'weight', 'weight_unit', 'distance_km', 'duration_sec', 'pace_sec_per_km', 'mood', 'note']];
+    const rows = [['date', 'exercise', 'category', 'set', 'reps', 'weight', 'weight_unit', 'distance_km', 'duration_sec', 'pace_sec_per_km', 'mood', 'note', 'text']];
     for (const e of entriesSorted('asc')) {
       for (const it of e.items) {
         const ex = exerciseById(it.exerciseId);
         const name = ex ? ex.name : it.name;
         if (it.sets && it.sets.length) {
-          it.sets.forEach((s, i) => rows.push([e.date, name, it.category, i + 1, s.reps, s.weight, s.unit, '', '', '', e.mood, e.note]));
+          it.sets.forEach((s, i) => rows.push([e.date, name, it.category, i + 1, s.reps, s.weight, s.unit, '', '', '', e.mood, e.note, e.rawText]));
         } else {
-          rows.push([e.date, name, it.category, '', '', '', '', it.distanceKm != null ? F.round(it.distanceKm, 3) : '', it.durationSec, it.paceSecPerKm, e.mood, e.note]);
+          rows.push([e.date, name, it.category, '', '', '', '', it.distanceKm != null ? F.round(it.distanceKm, 3) : '', it.durationSec, it.paceSecPerKm, e.mood, e.note, e.rawText]);
         }
       }
-      if (e.isRest) rows.push([e.date, 'Rest day', 'rest', '', '', '', '', '', '', '', e.mood, e.note]);
+      if (!e.items.length) rows.push([e.date, e.isRest ? 'Rest day' : '', e.isRest ? 'rest' : '', '', '', '', '', '', '', '', e.mood, e.note, e.rawText]);
     }
     return rows.map((r) => r.map(csvCell).join(',')).join('\n');
   }
@@ -252,9 +236,9 @@
     load, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     get settings() { return data.settings; },
     get data() { return data; },
-    getEntry, saveEntry, updateEntry, deleteEntry, entriesSorted, reparseAll, parseText,
-    updateSettings, learnAlias, toggleFavorite, isUnlocked, refreshUnlocks,
-    allExercises, visibleExercises, exerciseById, resolveId, addExercise,
+    getEntry, saveEntry, updateEntry, deleteEntry, entriesSorted, reparseAll,
+    updateSettings, toggleFavorite, isUnlocked, refreshUnlocks,
+    allExercises, exerciseById, resolveId,
     exportJSON, exportCSV, importJSON, eraseAll, uid
   };
 })(globalThis.DB = globalThis.DB || {});

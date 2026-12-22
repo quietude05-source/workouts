@@ -180,16 +180,10 @@
 
   function editSheet(entry) {
     const s = DB.ui.sheet({ title: 'Edit this day', tall: true,
-      body: `<textarea id="edit-box" class="box" rows="7" aria-label="Workout text">${esc(entry.rawText)}</textarea><div class="readback" id="edit-rb"></div>
+      body: `<textarea id="edit-box" class="box" rows="7" aria-label="Workout text">${esc(entry.rawText)}</textarea>
         <label class="field"><span>Note on the card</span><input id="edit-note" maxlength="140" value="${esc(entry.note || '')}" placeholder="One line, in your own hand"></label>
         <div class="sheet-btns"><button class="btn ghost" data-a="no">Cancel</button><button class="btn primary" data-a="yes">Save changes</button></div>` });
     const box = $('#edit-box', s.body);
-    const rb = $('#edit-rb', s.body);
-    const upd = () => {
-      const p = DB.store.parseText(box.value);
-      rb.innerHTML = p.items.map((i) => `<span class="chip read"><b>${esc(i.name)}</b>${F.itemSummary(i, DB.store.settings) ? ' · ' + esc(F.itemSummary(i, DB.store.settings)) : ''}</span>`).join('');
-    };
-    box.addEventListener('input', upd); upd();
     s.body.addEventListener('click', (e) => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       if (b.dataset.a === 'yes') {

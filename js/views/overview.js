@@ -93,7 +93,7 @@
     const slides = [
       { big: String(sum.sessions), small: `session${sum.sessions === 1 ? '' : 's'} in ${F.MONTHS[m]}`, note: sum.minutes ? `${Math.round(sum.minutes)} minutes of showing up` : 'every one of them counts' },
       { big: sum.km > 0 ? F.distance(sum.km, settings.distanceUnit) : String(sum.newBests), small: sum.km > 0 ? 'covered on foot, wheel or water' : `new best${sum.newBests === 1 ? '' : 's'}`, note: sum.km > 0 && sum.newBests ? `${sum.newBests} new best${sum.newBests === 1 ? '' : 's'} along the way` : '' },
-      { big: best ? String(F.parseKey(best.date).getDate()) : '–', small: best ? `${F.WEEKDAYS[F.parseKey(best.date).getDay()]} was your best day` : 'your best day', note: best ? (best.label || best.items.slice(0, 2).map((i) => i.name).join(' · ')) : '', cardDate: best && best.date },
+      { big: best ? String(F.parseKey(best.date).getDate()) : '–', small: best ? `${F.WEEKDAYS[F.parseKey(best.date).getDay()]} was your best day` : 'your best day', note: best ? F.bullets(best.rawText).slice(0, 2).join(' · ').slice(0, 80) : '', cardDate: best && best.date },
       { big: `${longest}`, small: `week${longest === 1 ? '' : 's'} at target, longest run`, note: bg ? `Most-used background: ${bg.name}` : '' }
     ];
     let i = 0;

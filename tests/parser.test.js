@@ -96,3 +96,16 @@ t('format helpers', () => {
   assert.equal(DB.format.sets([{reps:10,weight:60,unit:'kg'},{reps:10,weight:60,unit:'kg'},{reps:10,weight:60,unit:'kg'}]), '3 × 10 @ 60 kg');
 });
 console.log(`\n${n} tests passed`);
+
+require('../js/format.js');
+const b = DB.format.bullets;
+t('bullets: lines and commas, words unchanged', () => {
+  assert.deepEqual(b('Chest day: Bench 3x10 60kg, nordic hops\nfarmer thingy (slow, heavy)'),
+    ['Chest day: Bench 3x10 60kg', 'nordic hops', 'farmer thingy (slow, heavy)']);
+});
+t('bullets: number lists stay together', () => {
+  assert.deepEqual(b('squats 5,5,5 at 80'), ['squats 5,5,5 at 80']);
+  assert.deepEqual(b('squats 5, 5, 5 at 80, 1,000 steps'), ['squats 5, 5, 5 at 80', '1,000 steps']);
+  assert.deepEqual(b('bench 3x10, 12 km run'), ['bench 3x10', '12 km run']);
+});
+console.log(`${n} tests in total`);

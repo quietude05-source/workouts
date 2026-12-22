@@ -90,6 +90,37 @@
     return parts.join(' · ');
   }
 
+  // ---- the typed text, as bullet points ----
+  /** True when a comma belongs to a list of numbers ("5,5,5", "5, 5, 5 at 80", "1,000"). */
+  function isNumberComma(line, i) {
+    const before = line.slice(0, i);
+    const after = line.slice(i + 1);
+    if (/\d$/.test(before) && /^\d/.test(after)) return true;
+    if (/(\bat|@)\s*\d+(\.\d+)?\s*$/i.test(before)) return false; // "at 80" ends a list
+    return /(^|[\s,/:])\d+(\.\d+)?\s*$/.test(before) && /^\s*\d+(\.\d+)?(?=\s*(,|$|@|at\b|reps?\b))/i.test(after);
+  }
+  /** One bullet per typed line or comma. The words themselves are never changed. */
+  function bullets(text) {
+    const out = [];
+    for (const line of String(text || '').split(/\r?\n/)) {
+      let depth = 0; let cur = '';
+      const push = () => {
+        const t = cur.trim().replace(/^[-•*·]\s+/, '').replace(/[,;]+$/, '').trim();
+        if (t) out.push(t);
+        cur = '';
+      };
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '(' || ch === '[') depth++;
+        else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
+        if (ch === ',' && depth === 0 && !isNumberComma(line, i)) push();
+        else cur += ch;
+      }
+      push();
+    }
+    return out;
+  }
+
   // ---- dates (all local, stored as YYYY-MM-DD) ----
   function dateKey(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -119,6 +150,6 @@
 
   DB.format = {
     KG_PER_LB, KM_PER_MI, round, trimNum, toKg, weightIn, clock, duration, distance, pace, weight,
-    sets, itemSummary, dateKey, parseKey, addDays, daysBetween, weekStartKey, WEEKDAYS, MONTHS
+    sets, itemSummary, bullets, dateKey, parseKey, addDays, daysBetween, weekStartKey, WEEKDAYS, MONTHS
   };
 })(globalThis.DB = globalThis.DB || {});

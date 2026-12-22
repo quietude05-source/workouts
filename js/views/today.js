@@ -1,6 +1,6 @@
-/* Today: greeting, week ring, the writing box with live read-back, and today's card. */
+/* Today: greeting, week ring, the writing box and today's card. */
 (function (DB) {
-  const { $, $$, html, esc } = DB.ui;
+  const { $, html, esc } = DB.ui;
   const F = DB.format;
   const PLACEHOLDERS = ['ran 5k in 28 min…', 'push day: bench 3x8 70kg…', 'yoga 30 min, felt great…', 'leg day: squats 5x5 80kg, lunges 3x10…', 'swam 20 laps…'];
   const QUICK = [
@@ -146,7 +146,6 @@
       <div class="writer">
         ${state.writing === 'replace' ? '<p class="mode-note">Editing today’s entry</p>' : state.writing === 'append' ? '<p class="mode-note">Adding to today’s card</p>' : ''}
         <textarea id="box" class="box" rows="5" spellcheck="true" autocapitalize="sentences" aria-label="What did you do?" placeholder="${esc(PLACEHOLDERS[phIndex % PLACEHOLDERS.length])}">${esc(state.draft)}</textarea>
-        <div class="readback" id="readback" aria-live="polite"></div>
         <div class="quick-row">${quick}</div>
         <div class="save-row">
           ${state.writing ? '<button class="btn ghost" id="cancel">Cancel</button>' : '<span></span>'}
@@ -158,7 +157,7 @@
       </div>`;
 
     const ta = $('#box', body);
-    ta.addEventListener('input', () => { state.draft = ta.value; updateReadback(); });
+    ta.addEventListener('input', () => { state.draft = ta.value; ta.classList.toggle('has-text', !!ta.value.trim()); });
     $('.quick-row', body).addEventListener('click', (e) => {
       const b = e.target.closest('[data-quick]');
       if (!b) return;
@@ -167,81 +166,18 @@
       DB.ui.haptic('select');
       ta.value = ta.value.trim() && q.id !== 'same' ? `${ta.value.trim()}\n${text}` : text;
       state.draft = ta.value;
-      updateReadback();
+      ta.classList.add('has-text');
       ta.focus();
     });
     const cancel = $('#cancel', body);
     if (cancel) cancel.addEventListener('click', () => { state = { writing: null, draft: '' }; render(); });
     bindSave($('#save', body), ta, mode);
-    updateReadback();
+    ta.classList.toggle('has-text', !!ta.value.trim());
     phTimer = setInterval(() => {
       if (!ta.isConnected) { clearInterval(phTimer); return; }
       if (!ta.value) { phIndex++; ta.placeholder = PLACEHOLDERS[phIndex % PLACEHOLDERS.length]; }
     }, 4200);
     if (!DB.ui.reduceMotion()) ta.classList.add('breathe');
-  }
-
-  function updateReadback() {
-    const box = $('#box', root); const rb = $('#readback', root);
-    if (!box || !rb) return;
-    const text = box.value;
-    box.classList.toggle('has-text', !!text.trim());
-    if (!text.trim()) { rb.innerHTML = ''; return; }
-    const parsed = DB.store.parseText(text);
-    const s = DB.store.settings;
-    const chips = [];
-    parsed.items.forEach((it, idx) => {
-      const sum = F.itemSummary(it, s);
-      const ex = DB.store.exerciseById(it.exerciseId);
-      chips.push(`<button class="chip read" data-fix="${idx}" title="Tap to correct"><b>${esc(ex ? ex.name : it.name)}</b>${sum ? ` · <span class="num">${esc(sum)}</span>` : ''}</button>`);
-    });
-    if (parsed.isRest) chips.push('<span class="chip read rest"><b>Rest day</b></span>');
-    if (parsed.label) chips.push(`<span class="chip read soft">${esc(parsed.label)}</span>`);
-    if (parsed.mood) chips.push(`<span class="chip read soft">Feeling: ${esc(parsed.mood)}</span>`);
-    parsed.notes.forEach((n, idx) => chips.push(`<button class="chip read note" data-note="${idx}" title="Not recognised, tap to teach it">“${esc(n.length > 38 ? n.slice(0, 38) + '…' : n)}”</button>`));
-    rb.innerHTML = chips.join('');
-    $$('[data-fix]', rb).forEach((b) => b.addEventListener('click', () => openFix(parsed.items[+b.dataset.fix].raw)));
-    $$('[data-note]', rb).forEach((b) => b.addEventListener('click', () => openFix(parsed.notes[+b.dataset.note])));
-  }
-
-  function aliasPhrase(raw) {
-    const p = raw.toLowerCase().replace(/[\d.:@x×/]+/g, ' ').replace(/\b(kg|kgs|lb|lbs|km|mi|min|mins|hr|hrs|sets?|reps?|in|for|at|around|of|with|till|failure)\b/g, ' ').replace(/\s+/g, ' ').trim();
-    return p;
-  }
-
-  /** "Teach it" sheet: pick the right exercise (or create one); the app remembers the correction. */
-  function openFix(raw) {
-    const phrase = aliasPhrase(raw);
-    if (!phrase) { DB.ui.toast('Nothing to teach from that line.'); return; }
-    const exs = DB.store.visibleExercises().sort((a, b) => a.name.localeCompare(b.name));
-    const s = DB.ui.sheet({
-      title: `What is “${phrase}”?`,
-      tall: true,
-      body: `<input class="search" id="fix-q" placeholder="Search exercises…" autocomplete="off"><div class="pick-list" id="fix-list"></div>
-        <div class="new-ex"><p class="hint">Not in the list? Add it:</p><div class="new-row"><input id="new-name" placeholder="Name" value="${esc(phrase.replace(/\b\w/g, (c) => c.toUpperCase()))}"><select id="new-cat">${DB.exercises.CATEGORIES.map((c) => `<option value="${c}">${DB.exercises.CATEGORY_LABEL[c]}</option>`).join('')}</select><button class="btn primary" id="new-add">Add</button></div></div>`
-    });
-    const list = $('#fix-list', s.body);
-    const draw = (q = '') => {
-      const f = exs.filter((e) => e.name.toLowerCase().includes(q.toLowerCase())).slice(0, 60);
-      list.innerHTML = f.map((e) => `<button class="pick" data-id="${e.id}">${esc(e.name)}<small>${DB.exercises.CATEGORY_LABEL[e.category]}</small></button>`).join('') || '<p class="hint">No match.</p>';
-    };
-    draw();
-    $('#fix-q', s.body).addEventListener('input', (e) => draw(e.target.value));
-    list.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-id]');
-      if (!b) return;
-      DB.store.learnAlias(phrase, b.dataset.id);
-      DB.ui.toast('Got it. I’ll remember that.');
-      s.close(); updateReadback();
-    });
-    $('#new-add', s.body).addEventListener('click', () => {
-      const name = $('#new-name', s.body).value.trim();
-      if (!name) return;
-      const ex = DB.store.addExercise(name, $('#new-cat', s.body).value);
-      DB.store.learnAlias(phrase, ex.id);
-      DB.ui.toast(`Added ${ex.name}.`);
-      s.close(); updateReadback();
-    });
   }
 
   // ---------- hold to save ----------
@@ -289,7 +225,7 @@
     if (card && !DB.ui.reduceMotion()) card.classList.add('forming');
     setTimeout(() => DB.ui.sound('paper'), 120);
     if (pbNow && !hadPB) {
-      setTimeout(() => { DB.ui.haptic('celebrate'); DB.ui.sound('chime'); DB.ui.toast('A new personal best ★'); if (card) card.classList.add('shimmer'); }, 600);
+      setTimeout(() => { DB.ui.haptic('celebrate'); DB.ui.sound('chime'); DB.ui.toast('A new personal best ★'); }, 600);
     }
     if (beforeCount < settings.weeklyTarget && afterCount >= settings.weeklyTarget) {
       setTimeout(() => { DB.ui.haptic('medium'); DB.ui.sound('bell'); const ring = $('.week-ring', root); if (ring) ring.classList.add('glow'); DB.ui.toast('Week target met. Nicely done.'); }, 1100);
@@ -301,8 +237,7 @@
   function mount(el) {
     root = el;
     DB.store.subscribe((what) => {
-      if (what === 'settings' || what === 'entry' || what === 'import' || what === 'erase' || what === 'alias') {
-        if (what === 'alias') return;
+      if (what === 'settings' || what === 'entry' || what === 'import' || what === 'erase') {
         // keep a half-written draft when only settings changed
         const ta = $('#box', root);
         if (ta) state.draft = ta.value;
