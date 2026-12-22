@@ -23,7 +23,7 @@ To use it on a phone, host the folder anywhere static (GitHub Pages, Netlify, Cl
 | **Journal** | Stack of day cards, month dividers with summaries, quiet gap strips, filter and search drawer, Calendar view (tap the grid button or pinch) |
 | **Log** | Every day's text exactly as typed into the writing box (editing a card doesn't change it), newest first, with search and jump-to-date |
 | **Day card** | Full-screen card, 4 layouts (Classic, Poster, Receipt, Minimal), background tray with 48 backgrounds, favourites (press and hold), photo, edit, duplicate as template, share as image (9:16, 1:1, 4:5), delete |
-| **Overview** | Year heatmap, weekly rhythm vs target, streak in weeks, body balance, milestones, swipeable monthly recap |
+| **Overview** | Weekly target and streak in weeks, year heatmap, weekly rhythm, milestones, swipeable monthly recap |
 | **Settings** | Weekly target, units, week start, theme (Auto, Light, Dusk, Night), haptics, sound, hold-to-save, default background, export CSV / JSON, import, backup |
 
 Navigation is a single floating pebble: swipe left and right between spaces, or tap the pebble for the radial menu.
