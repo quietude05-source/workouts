@@ -16,7 +16,9 @@ from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SRC = os.path.join(ROOT, 'icons', 'source', 'logo-original.png')
-BG_HEX, FG_HEX = '#676868', '#4B4C4C'   # sampled from the original: background and eagle
+BG_HEX = '#676868'                       # sampled from the original background
+FG_HEX = '#262727'                       # darker than the original eagle (#4B4C4C), so it stands out more
+BOLD = 1.6                              # outline in source pixels, drawn in the eagle's colour to thicken it
 BG, FG = 103.5, 75.5                    # grey levels of those two colours
 UP = 8                                  # upsample factor before tracing
 
@@ -45,11 +47,29 @@ path = ''.join(parts)
 bw, bh = x1 - x0, y1 - y0
 cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
 
+INK = f'fill="{FG_HEX}" stroke="{FG_HEX}" stroke-width="{BOLD}" stroke-linejoin="round"'
+
+# Soft 3D look for the icon tiles: light from above on the tile and the eagle, a thin bright upper edge on the eagle
+# and a blurred shadow under it. The middle of each gradient is the flat colour, so the logo keeps its colours.
+# logo-mark.svg and js/logo.js stay flat, because the card signature is tiny and takes the card's own ink colour.
+TILE_LIGHT, TILE_DARK = '#737474', '#5B5C5C'
+EAGLE_LIGHT, EAGLE_DARK = '#373939', '#151616'
+EDGE = '#7C7E7E'
+
 def tile(scale, rounded):
     """512 x 512 icon with the eagle centred; `scale` maps source pixels to icon units."""
-    shape = f'<rect width="512" height="512" rx="112" fill="{BG_HEX}"/>' if rounded else f'<rect width="512" height="512" fill="{BG_HEX}"/>'
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">{shape}'
-            f'<path transform="translate(256 256) scale({scale:.4f}) translate({-cx:.2f} {-cy:.2f})" fill="{FG_HEX}" d="{path}"/></svg>\n')
+    corner = ' rx="112"' if rounded else ''
+    line = f'stroke-width="{BOLD}" stroke-linejoin="round"'
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>'
+            f'<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop stop-color="{TILE_LIGHT}"/><stop offset=".5" stop-color="{BG_HEX}"/><stop offset="1" stop-color="{TILE_DARK}"/></linearGradient>'
+            f'<linearGradient id="e" gradientUnits="userSpaceOnUse" x1="0" y1="{y0}" x2="0" y2="{y1}"><stop stop-color="{EAGLE_LIGHT}"/><stop offset=".5" stop-color="{FG_HEX}"/><stop offset="1" stop-color="{EAGLE_DARK}"/></linearGradient>'
+            '<filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="3"/></filter>'
+            f'<path id="b" d="{path}"/></defs>'
+            f'<rect width="512" height="512"{corner} fill="url(#t)"/>'
+            f'<g transform="translate(256 256) scale({scale:.4f}) translate({-cx:.2f} {-cy:.2f})" {line}>'
+            '<use href="#b" y="4" fill="#000" stroke="#000" opacity=".34" filter="url(#s)"/>'
+            f'<use href="#b" y="-.5" fill="{EDGE}" stroke="{EDGE}"/>'
+            '<use href="#b" fill="url(#e)" stroke="url(#e)"/></g></svg>\n')
 
 def write(rel, text):
     with open(os.path.join(ROOT, rel), 'w') as f: f.write(text)
@@ -58,12 +78,12 @@ write('icons/icon.svg', tile(372 / bw, True))                 # any-purpose icon
 write('icons/icon-maskable.svg', tile(318 / bw, False))       # maskable: keeps the eagle inside the 80% safe circle
 pad = 2
 write('icons/logo-mark.svg',
-      f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0 - pad} {y0 - pad} {bw + 2 * pad} {bh + 2 * pad}"><path fill="{FG_HEX}" d="{path}"/></svg>\n')
+      f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0 - pad} {y0 - pad} {bw + 2 * pad} {bh + 2 * pad}"><path {INK} d="{path}"/></svg>\n')
 write('js/logo.js',
       '/* The logo as a vector path (traced from icons/source/logo-original.png by scripts/build-logo.py). */\n'
       '(function (DB) {\n'
-      f"  DB.logo = {{ viewBox: '{x0} {y0} {bw} {bh}', path: '{path}',\n"
+      f"  DB.logo = {{ viewBox: '{x0 - 1} {y0 - 1} {bw + 2} {bh + 2}', box: [{x0 - 1}, {y0 - 1}, {bw + 2}, {bh + 2}], bold: {BOLD}, path: '{path}',\n"
       "    /** Inline SVG that takes its colour from the surrounding text colour. */\n"
-      "    svg(size) { return `<svg class=\"logo-mark\" width=\"${size}\" viewBox=\"${this.viewBox}\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"${this.path}\"/></svg>`; } };\n"
+      "    svg(size) { return `<svg class=\"logo-mark\" width=\"${size}\" viewBox=\"${this.viewBox}\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"${this.bold}\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"${this.path}\"/></svg>`; } };\n"
       '})(globalThis.DB = globalThis.DB || {});\n')
 print(f'eagle {bw}x{bh}px in source, {len(curves)} curves, {len(path)} path chars')

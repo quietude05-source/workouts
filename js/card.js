@@ -222,17 +222,23 @@
 
     const sign = () => {
       // logo mark + initials, bottom right
-      const markW = 26 * u; const markH = markW * (86 / 168);
+      const [bx, by0, bw, bh] = DB.logo.box;
+      const markW = 26 * u; const markH = markW * (bh / bw);
       const by = at(content - pad + 4);
       let right = x1;
       if (m.initials) {
         T(11, FONT.ui, 800); ctx.globalAlpha = 0.8;
         text(m.initials, right, by, ink, 'right'); right -= ctx.measureText(m.initials).width + 8 * u;
       }
-      ctx.globalAlpha = 0.8;
-      ctx.save(); ctx.translate(right - markW, by - markH + 2 * u); ctx.scale(markW / 168, markW / 168);
-      ctx.translate(-DB.logo.box[0], -DB.logo.box[1]); ctx.fillStyle = ink; ctx.fill(new Path2D(DB.logo.path));
-      ctx.restore(); ctx.globalAlpha = 1;
+      // drawn solid on its own layer, because the outline overlaps the fill and would show through at 80%
+      const layer = document.createElement('canvas');
+      layer.width = Math.ceil(markW); layer.height = Math.ceil(markH);
+      const lx = layer.getContext('2d');
+      lx.scale(markW / bw, markW / bw); lx.translate(-bx, -by0);
+      lx.fillStyle = ink; lx.strokeStyle = ink; lx.lineWidth = DB.logo.bold; lx.lineJoin = 'round';
+      const mark = new Path2D(DB.logo.path);
+      lx.fill(mark); lx.stroke(mark);
+      ctx.globalAlpha = 0.8; ctx.drawImage(layer, right - markW, by - markH + 2 * u); ctx.globalAlpha = 1;
     };
     const header = (daySize) => {
       T(daySize, FONT.display, 600); text(m.day, x0, at(pad + daySize * 0.8), ink);

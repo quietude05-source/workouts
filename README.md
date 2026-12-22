@@ -76,13 +76,13 @@ The app tells browsers it handles light and dark itself, which Chrome's automati
 
 ## Releasing changes
 
-After changing anything in the app, run `npm run release`. It stamps `sw.js` with a fingerprint of the files (`npm test` fails if you forget). Installed copies download the new version in the background and show an **Update** button; tapping it switches over and keeps anything half-typed.
+After changing anything in the app, run `npm run release`. It stamps `sw.js` with a fingerprint of the files (`npm test` fails if you forget). Installed copies download the new version in the background and show an **Update** button; tapping it switches over and keeps anything half-typed. If the app is closed and reopened first, the new version switches on by itself and a short message says so. **Check for updates** at the bottom of Settings looks straight away.
 
 ## Name and logo
 
 The logo is the eagle supplied with the project, traced into a clean vector so it stays sharp at every size. `icons/source/logo-original.png` is the original image; `scripts/build-logo.py` traces it (matching the original to within 0.2 / 255 average pixel difference) and writes `icons/icon.svg`, `icons/icon-maskable.svg`, `icons/logo-mark.svg` and `js/logo.js`. `npm run icons` then renders the PNGs (192, 512, maskable 512, Apple touch 180, favicons 16/32/48 and `favicon.ico`) straight from the SVGs.
 
-To change the logo, replace `icons/source/logo-original.png` (or edit the SVGs directly), run `python3 scripts/build-logo.py` (needs `pip install potracer numpy pillow`) and `npm run icons`, then run `npm run release` so installed copies update.
+To change the logo, replace `icons/source/logo-original.png` (or edit the SVGs directly), run `python3 scripts/build-logo.py` (needs `pip install potracer numpy pillow`) and `npm run icons`, then run `npm run release` so installed copies update. Also raise the `?v=` number on the icon links in `manifest.webmanifest` and `index.html`: Chrome only fetches a new home screen icon when its address changes. The eagle's colour and thickness are `FG_HEX` and `BOLD` in `scripts/build-logo.py`, next to the light and shadow colours of the icons' soft 3D look.
 
 To rename the app: `js/config.js` (`APP_NAME`, `APP_SHORT_NAME`, `APP_SLUG` for file names), `name` / `short_name` in `manifest.webmanifest`, and the `<title>` and `apple-mobile-web-app-title` in `index.html`.
 
