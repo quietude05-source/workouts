@@ -92,6 +92,10 @@ input[type="checkbox"]:checked::after { transform: translateX(20px); }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; font-weight: 600; }
 .toggle small { display: block; font-weight: 500; color: var(--ink-soft); font-size: .8rem; }
 .stepper { display: flex; align-items: center; gap: 14px; }
+.theme-help { margin: -4px 0 14px; padding: 12px 14px; border-radius: 18px; background: var(--paper); font-size: .84rem; line-height: 1.45; }
+.theme-help p { margin: 4px 0 6px; color: var(--ink-soft); }
+.theme-help ol { margin: 0; padding-left: 1.2em; }
+.theme-help li { margin: 2px 0; }
 .stepper b { font-size: 1.5rem; min-width: 1.6ch; text-align: center; font-family: var(--font-display); }
 .stepper small { margin-left: 4px; }
 .panel { background: var(--surface); border-radius: 24px; padding: 18px 18px 14px; margin: 0 0 16px; box-shadow: 0 1px 0 var(--line), 0 12px 30px -18px rgba(var(--shadow), .25); }
