@@ -16,10 +16,10 @@ from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SRC = os.path.join(ROOT, 'icons', 'source', 'logo-original.png')
-BG_HEX = '#676868'                       # sampled from the original background
+BG_HEX = '#F3E9D2'                       # warm cream tile (the original image's background is #676868)
 FG_HEX = '#262727'                       # darker than the original eagle (#4B4C4C), so it stands out more
 BOLD = 1.6                              # outline in source pixels, drawn in the eagle's colour to thicken it
-BG, FG = 103.5, 75.5                    # grey levels of those two colours
+BG, FG = 103.5, 75.5                    # grey levels of the original image's background and eagle
 UP = 8                                  # upsample factor before tracing
 
 a = np.asarray(Image.open(SRC).convert('L')).astype(float)
@@ -52,7 +52,7 @@ INK = f'fill="{FG_HEX}" stroke="{FG_HEX}" stroke-width="{BOLD}" stroke-linejoin=
 # Soft 3D look for the icon tiles: light from above on the tile and the eagle, a thin bright upper edge on the eagle
 # and a blurred shadow under it. The middle of each gradient is the flat colour, so the logo keeps its colours.
 # logo-mark.svg and js/logo.js stay flat, because the card signature is tiny and takes the card's own ink colour.
-TILE_LIGHT, TILE_DARK = '#737474', '#5B5C5C'
+TILE_LIGHT, TILE_DARK = '#F4ECD7', '#DBD2BD'
 EAGLE_LIGHT, EAGLE_DARK = '#373939', '#151616'
 EDGE = '#7C7E7E'
 
