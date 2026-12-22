@@ -27,7 +27,7 @@
 
     Storage.prototype.setItem = function (key, value) {
       setItem.call(this, key, value);
-      if (this === localStorage && ours(key)) { phone.keep(String(key), String(value)); draftSoon(); }
+      if (this === localStorage && ours(key)) { phone.keep(String(key), String(value)); draftSoon(0); }
     };
     Storage.prototype.removeItem = function (key) {
       removeItem.call(this, key);
@@ -45,8 +45,8 @@
     const draft = DB.views.today.getDraft();
     phone.keep('draft', draft ? JSON.stringify(draft) : null);
   }
-  function draftSoon() { clearTimeout(timer); timer = setTimeout(keepDraft, 300); }
-  document.addEventListener('input', draftSoon, true);
+  function draftSoon(wait) { clearTimeout(timer); timer = setTimeout(keepDraft, wait); }
+  document.addEventListener('input', () => draftSoon(300), true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) keepDraft(); });
 
   // ---------- sharing ----------
@@ -82,6 +82,18 @@
     return false;
   };
 
+  // ---------- keyboard ----------
+  // Here the keyboard makes the page shorter, which would lift the menu button over the writing box.
+  let full = 0;
+  function keyboard() {
+    if (!document.body) return;
+    full = Math.max(full, window.innerHeight);
+    const typing = !!document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+    const open = typing && full - window.innerHeight > 140;
+    document.querySelectorAll('.pebble-wrap').forEach((el) => { el.style.visibility = open ? 'hidden' : ''; });
+  }
+  window.addEventListener('resize', keyboard);
+
   // ---------- start ----------
   function ready() {
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -90,6 +102,9 @@
       new MutationObserver(paint).observe(meta, { attributes: true, attributeFilter: ['content'] });
       paint();
     }
+    keyboard();
+    // the app has drawn its first screen: take the logo away
+    setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => phone.ready())), 0);
     if (window.DB && DB.install) DB.install.refresh();
     // the app's service worker has a full copy of the site, so the next start works without internet
     if (navigator.serviceWorker) {

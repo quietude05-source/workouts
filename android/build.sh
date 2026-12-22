@@ -40,11 +40,12 @@ cp "$here/bridge.js" "$work/assets/"
 (cd "$root" && cp -r --parents index.html manifest.webmanifest css js cards icons/*.png icons/*.svg icons/favicon.ico "$work/assets/web/")
 
 "$bin/aapt2" compile --dir "$here/res" -o "$work/res.zip"
-"$bin/aapt2" link -o "$work/app.apk" -I "$android" --manifest "$here/AndroidManifest.xml" -A "$work/assets" \
+mkdir "$work/gen"
+"$bin/aapt2" link -o "$work/app.apk" --java "$work/gen" -I "$android" --manifest "$here/AndroidManifest.xml" -A "$work/assets" \
   --min-sdk-version 24 --target-sdk-version 34 --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" "$work/res.zip"
 # -parameters: without the names, this d8 stops on classes compiled by Java 21
 javac -nowarn -parameters --release 8 -Xlint:-options -Xlint:-deprecation -cp "$android:$tools/webkit.jar:$tools/annotation.jar" \
-  -d "$work/classes" "$here"/src/app/chaze/journal/*.java
+  -d "$work/classes" "$here"/src/app/chaze/journal/*.java "$work/gen/app/chaze/journal/R.java"
 "$bin/d8" --release --min-api 24 --lib "$android" --classpath "$tools/annotation.jar" --output "$work/dex" \
   $(find "$work/classes" -name '*.class') "$tools/webkit.jar"
 (cd "$work/dex" && zip -q "$work/app.apk" classes.dex)

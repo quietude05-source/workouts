@@ -29,5 +29,6 @@ const SCALE = 0.8;
   };
   await shoot(432, SCALE, 'drawable-nodpi/ic_launcher_art.png', '0');
   await shoot(192, 1, 'mipmap-xxxhdpi/ic_launcher.png', '22%'); // Android 7, which has no shaped icons
+  await shoot(480, 1.2, 'drawable-nodpi/logo.png', '12%'); // shown while the app loads, sized like Android's own start screen
   await browser.close();
 })();

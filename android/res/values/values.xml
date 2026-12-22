@@ -5,6 +5,7 @@
     <style name="Chaze" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/cream</item>
         <item name="android:statusBarColor">@color/cream</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:colorAccent">#B4643C</item>
         <!-- Some phones darken apps on their own; Chaze has its own dark theme. -->
         <item name="android:forceDarkAllowed">false</item>

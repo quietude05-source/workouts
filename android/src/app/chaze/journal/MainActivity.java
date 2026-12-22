@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Base64;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
@@ -23,6 +24,8 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
@@ -65,6 +68,7 @@ public class MainActivity extends Activity {
     private static final long SLOW_MS = 10000; // how long the site gets to answer before the packed copy opens
 
     private WebView web;
+    private FrameLayout cover; // the logo, shown while the page loads
     private Keep keep;
     private String bridge = "";
     private boolean bridgeFirst; // the bridge runs before the page's own code
@@ -100,8 +104,28 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Photos());
         bridgeFirst = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
         if (bridgeFirst) WebViewCompat.addDocumentStartJavaScript(web, bridge, Collections.singleton("https://" + HOST));
-        setContentView(web, new ViewGroup.LayoutParams(-1, -1));
+        FrameLayout screen = new FrameLayout(this);
+        screen.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        cover = new FrameLayout(this);
+        cover.setBackgroundColor(getColor(R.color.cream));
+        cover.setClickable(true); // nothing under it should be tapped by accident
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.logo);
+        int size = Math.round(160 * getResources().getDisplayMetrics().density);
+        cover.addView(logo, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        screen.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(screen);
         open();
+    }
+
+    /** Takes the logo away once the app has drawn its first screen. */
+    private void uncover() {
+        if (cover == null) return;
+        final View old = cover;
+        cover = null;
+        old.animate().alpha(0).setDuration(180).withEndAction(new Runnable() {
+            @Override public void run() { ((ViewGroup) old.getParent()).removeView(old); }
+        });
     }
 
     private void open() {
@@ -170,6 +194,7 @@ public class MainActivity extends Activity {
 
         @Override public void onPageFinished(WebView view, String url) {
             loaded = true;
+            uncover();
             inject(view, url);
         }
 
@@ -253,6 +278,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void keep(String key, String value) { keep.set(key, value); }
         @JavascriptInterface public void stopKeeping() { keep.clear(); }
         @JavascriptInterface public void siteSaved() { keep.setSiteSaved(); }
+        @JavascriptInterface public void ready() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { uncover(); }
+            });
+        }
 
         /** Opens Android's share menu with a card picture. */
         @JavascriptInterface public boolean share(String name, String base64) {
