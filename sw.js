@@ -1,5 +1,9 @@
-/* Offline-first service worker: the whole app is precached, so it works with no connection. */
-const VERSION = 'v10';
+/*
+ * Offline-first service worker: the whole app is precached, so it works with no connection.
+ * A new version is downloaded in the background and waits until the person taps Update
+ * (or until the app is next started from closed). VERSION is stamped by `npm run release`.
+ */
+const VERSION = 'ed96aefced';
 const CACHE = `chaze-${VERSION}`;
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
@@ -11,7 +15,12 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // 'reload' skips the browser's own HTTP cache, so a new version never picks up old files
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((a) => new Request(a, { cache: 'reload' })))));
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'update') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -24,15 +33,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Only this version's cache is read, so old and new files are never mixed.
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
-      // Stale-while-revalidate: answer from cache, refresh the cache in the background.
-      const refresh = fetch(req).then((res) => {
-        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-        return res;
-      }).catch(() => null);
-      if (hit) { event.waitUntil(refresh); return hit; }
-      return refresh.then((res) => res || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()));
-    })
+    caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || fetch(req).catch(() =>
+      (req.mode === 'navigate' ? caches.open(CACHE).then((c) => c.match('index.html')) : Response.error())))
   );
 });

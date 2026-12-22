@@ -56,14 +56,18 @@ js/store.js             localStorage data layer, import / export
 js/views/*.js           the screens
 icons/                  logo (SVG + PNGs + favicon.ico) and the original source image
 tests/                  parser tests
-scripts/                dev server and icon generator
+scripts/                dev server, icon generator and release stamp
 ```
+
+## Releasing changes
+
+After changing anything in the app, run `npm run release`. It stamps `sw.js` with a fingerprint of the files (`npm test` fails if you forget). Installed copies download the new version in the background and show an **Update** button; tapping it switches over and keeps anything half-typed.
 
 ## Name and logo
 
 The logo is the eagle supplied with the project, traced into a clean vector so it stays sharp at every size. `icons/source/logo-original.png` is the original image; `scripts/build-logo.py` traces it (matching the original to within 0.2 / 255 average pixel difference) and writes `icons/icon.svg`, `icons/icon-maskable.svg`, `icons/logo-mark.svg` and `js/logo.js`. `npm run icons` then renders the PNGs (192, 512, maskable 512, Apple touch 180, favicons 16/32/48 and `favicon.ico`) straight from the SVGs.
 
-To change the logo, replace `icons/source/logo-original.png` (or edit the SVGs directly), run `python3 scripts/build-logo.py` (needs `pip install potracer numpy pillow`) and `npm run icons`, then bump `VERSION` in `sw.js` so installed copies update.
+To change the logo, replace `icons/source/logo-original.png` (or edit the SVGs directly), run `python3 scripts/build-logo.py` (needs `pip install potracer numpy pillow`) and `npm run icons`, then run `npm run release` so installed copies update.
 
 To rename the app: `js/config.js` (`APP_NAME`, `APP_SHORT_NAME`, `APP_SLUG` for file names), `name` / `short_name` in `manifest.webmanifest`, and the `<title>` and `apple-mobile-web-app-title` in `index.html`.
 

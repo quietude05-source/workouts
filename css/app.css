@@ -336,7 +336,9 @@ body:has(.daycard-view) .install-banner, body:has(.recap) .install-banner { disp
 @keyframes ib-bob { 50% { transform: translateY(2px); } }
 .reduce-motion .ib-btn, .reduce-motion .ib-btn::after, .reduce-motion .ib-btn .ico { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ib-btn, .ib-btn::after, .ib-btn .ico { animation: none; } }
-body.has-install .space { padding-top: calc(var(--safe-t) + 92px); transition: padding-top .4s var(--ease); }
+body.has-install .space, body.has-update .space { padding-top: calc(var(--safe-t) + 92px); transition: padding-top .4s var(--ease); }
+body.has-install.has-update .space { padding-top: calc(var(--safe-t) + 178px); }
+body.has-install .update-banner { top: calc(var(--safe-t) + 96px); }
 .install-steps { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .install-steps li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--paper); font-size: .92rem; }
 .install-steps .n { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; font-size: .78rem; display: grid; place-items: center; flex: none; }
