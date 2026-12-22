@@ -84,8 +84,9 @@ After changing anything in the app, run `npm run release`. It stamps `sw.js` wit
 `android/` turns the app into an installable APK without Android Studio or Gradle. `android/build.sh <output.apk>` lists what it needs at the top of the file.
 
 - It opens the live site, so web changes reach it through the same **Update** button. A new APK is needed only when something in `android/` changes (raise both version numbers in `build.sh`).
-- A full copy of the site is packed inside and is used when the site cannot be reached and the phone has not saved it yet.
+- A full copy of the site is packed inside and is used when the site cannot be reached, or takes over 10 seconds, and the phone has not saved it yet.
 - `android/bridge.js` runs inside the page and adds what Android's page view lacks: sharing card pictures, matching the bar colours and the Back button.
+- Everything the app saves, and half-typed text, is also written straight to the phone's storage (`Keep.java`), because phones with little memory close apps without warning. That copy is put back at the next start.
 - Its storage is separate from the browser's. Signing in with the same name and password brings the journal over.
 - Every APK must be signed with the same key or phones refuse the update. The key is **not** in this repository, which is public; never commit it.
 - After changing the logo, run `node android/make-icon.js`.

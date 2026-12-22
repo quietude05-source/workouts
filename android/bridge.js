@@ -1,12 +1,55 @@
 /* Run inside the page by the Android app (MainActivity). Fills in what a phone browser offers a web
- * app but Android's page view does not: sharing pictures, matching bar colours and the Back button. */
+ * app but Android's page view does not: sharing pictures, matching bar colours and the Back button.
+ * It also writes everything the app saves straight to the phone, because phones with little memory
+ * close apps without warning. Normally this runs before any of the app's own code. */
 (function () {
   const phone = window.ChazeAndroid;
-  if (!phone || window.chazeBack || !document.documentElement) return;
+  if (!phone || window.chazeBack || window.top !== window) return;
 
   // tells the app it is installed, so the Install banner stays away
   Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
 
+  // ---------- saving ----------
+  const DRAFT = 'chaze.draft'; // the app puts this back into the writing box when it starts
+  const early = !window.DB;
+  const ours = (key) => String(key).startsWith('chaze.');
+  const { setItem, removeItem } = Storage.prototype;
+
+  if (early) {
+    if (phone.keeping()) {
+      const kept = JSON.parse(phone.keptKeys()).filter(ours);
+      Object.keys(localStorage).filter((k) => ours(k) && !kept.includes(k)).forEach((k) => localStorage.removeItem(k));
+      kept.forEach((k) => {
+        const value = phone.kept(k);
+        if (value != null && localStorage.getItem(k) !== value) localStorage.setItem(k, value);
+      });
+    } else Object.keys(localStorage).filter(ours).forEach((k) => phone.keep(k, localStorage.getItem(k)));
+
+    Storage.prototype.setItem = function (key, value) {
+      setItem.call(this, key, value);
+      if (this === localStorage && ours(key)) { phone.keep(String(key), String(value)); draftSoon(); }
+    };
+    Storage.prototype.removeItem = function (key) {
+      removeItem.call(this, key);
+      if (this === localStorage && ours(key)) phone.keep(String(key), null);
+    };
+    const draft = phone.kept('draft');
+    if (draft && !sessionStorage.getItem(DRAFT)) sessionStorage.setItem(DRAFT, draft);
+  } else phone.stopKeeping(); // too late to catch every save, so leave it to the page's own storage
+
+  // half-typed text, so it is still there if the phone closes the app
+  let timer = null;
+  function keepDraft() {
+    clearTimeout(timer);
+    if (!early || !document.body.classList.contains('ready')) return;
+    const draft = DB.views.today.getDraft();
+    phone.keep('draft', draft ? JSON.stringify(draft) : null);
+  }
+  function draftSoon() { clearTimeout(timer); timer = setTimeout(keepDraft, 300); }
+  document.addEventListener('input', draftSoon, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) keepDraft(); });
+
+  // ---------- sharing ----------
   const isPicture = (d) => !!d && !!d.files && d.files.length === 1 && /^image\/(png|jpeg)$/.test(d.files[0].type);
   Object.defineProperty(navigator, 'canShare', { value: isPicture, configurable: true });
   Object.defineProperty(navigator, 'share', {
@@ -23,6 +66,7 @@
     })
   });
 
+  // ---------- Back button ----------
   // returns false when there is nothing left to go back from
   window.chazeBack = () => {
     const sheets = document.querySelectorAll('.sheet-wrap.open .sheet-scrim');
@@ -38,6 +82,7 @@
     return false;
   };
 
+  // ---------- start ----------
   function ready() {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
@@ -46,6 +91,12 @@
       paint();
     }
     if (window.DB && DB.install) DB.install.refresh();
+    // the app's service worker has a full copy of the site, so the next start works without internet
+    if (navigator.serviceWorker) {
+      const saved = () => { if (navigator.serviceWorker.controller) phone.siteSaved(); };
+      navigator.serviceWorker.addEventListener('controllerchange', saved);
+      saved();
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();

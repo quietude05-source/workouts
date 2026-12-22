@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.Uri;
@@ -23,12 +24,17 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -56,15 +62,24 @@ public class MainActivity extends Activity {
         TYPES.put("webmanifest", "application/manifest+json");
     }
 
+    private static final long SLOW_MS = 10000; // how long the site gets to answer before the packed copy opens
+
     private WebView web;
+    private Keep keep;
     private String bridge = "";
+    private boolean bridgeFirst; // the bridge runs before the page's own code
     private ValueCallback<Uri[]> photoReply;
     private volatile boolean packedCopy;
+    private volatile boolean loaded;
+    private final Runnable tooSlow = new Runnable() {
+        @Override public void run() { usePackedCopy(); }
+    };
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        bridge = new String(asset("bridge.js"));
-        packedCopy = !online();
+        keep = new Keep(this);
+        bridge = new String(asset("bridge.js"), StandardCharsets.UTF_8);
+        packedCopy = !online() && !keep.siteSaved();
         openWeb();
     }
 
@@ -72,6 +87,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#F3E9D2"));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        if (Build.VERSION.SDK_INT >= 29) web.setForceDarkAllowed(false); // Chaze has its own dark theme
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -82,8 +98,24 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "ChazeAndroid");
         web.setWebViewClient(new Pages());
         web.setWebChromeClient(new Photos());
+        bridgeFirst = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
+        if (bridgeFirst) WebViewCompat.addDocumentStartJavaScript(web, bridge, Collections.singleton("https://" + HOST));
         setContentView(web, new ViewGroup.LayoutParams(-1, -1));
+        open();
+    }
+
+    private void open() {
+        loaded = false;
+        web.removeCallbacks(tooSlow);
+        if (!packedCopy) web.postDelayed(tooSlow, SLOW_MS);
         web.loadUrl(HOME);
+    }
+
+    private void usePackedCopy() {
+        if (packedCopy) return;
+        packedCopy = true;
+        web.stopLoading();
+        open();
     }
 
     private boolean online() {
@@ -129,34 +161,44 @@ public class MainActivity extends Activity {
             return true;
         }
 
-        @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap icon) { inject(view, url); }
-        @Override public void onPageCommitVisible(WebView view, String url) { inject(view, url); }
-        @Override public void onPageFinished(WebView view, String url) { inject(view, url); }
+        @Override public void onPageStarted(WebView view, String url, Bitmap icon) { inject(view, url); }
 
+        @Override public void onPageCommitVisible(WebView view, String url) {
+            view.removeCallbacks(tooSlow);
+            inject(view, url);
+        }
+
+        @Override public void onPageFinished(WebView view, String url) {
+            loaded = true;
+            inject(view, url);
+        }
+
+        /** Older page views can't run the bridge first, so it is added as soon as they allow it. */
         private void inject(WebView view, String url) {
-            if (url != null && ours(Uri.parse(url))) view.evaluateJavascript(bridge, null);
+            if (!bridgeFirst && url != null && ours(Uri.parse(url))) view.evaluateJavascript(bridge, null);
         }
 
         @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            if (request.isForMainFrame()) usePackedCopy(view);
+            failed(view, request);
         }
 
         @Override public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
-            if (request.isForMainFrame()) usePackedCopy(view);
+            failed(view, request);
         }
 
-        private void usePackedCopy(final WebView view) {
-            if (packedCopy) return;
-            packedCopy = true;
+        /** The app needs every one of its code files: if one is missing, open the packed copy instead. */
+        private void failed(WebView view, WebResourceRequest request) {
+            String path = String.valueOf(request.getUrl().getPath());
+            boolean code = !loaded && ours(request.getUrl()) && (path.endsWith(".js") || path.endsWith(".css"));
+            if (!request.isForMainFrame() && !code) return;
             view.post(new Runnable() {
-                @Override public void run() { view.loadUrl(HOME); }
+                @Override public void run() { usePackedCopy(); }
             });
         }
 
         @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
             // Android closed the page to free memory: open it again instead of crashing
-            ((ViewGroup) view.getParent()).removeView(view);
-            view.destroy();
+            closeWeb();
             openWeb();
             return true;
         }
@@ -194,10 +236,24 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() { super.onResume(); web.onResume(); }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
-    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { closeWeb(); super.onDestroy(); }
+
+    private void closeWeb() {
+        web.removeCallbacks(tooSlow);
+        ViewGroup parent = (ViewGroup) web.getParent();
+        if (parent != null) parent.removeView(web);
+        web.destroy();
+    }
 
     /** What the page can ask the phone to do. */
     private class Bridge {
+        @JavascriptInterface public boolean keeping() { return keep.on(); }
+        @JavascriptInterface public String keptKeys() { return keep.keys(); }
+        @JavascriptInterface public String kept(String key) { return keep.get(key); }
+        @JavascriptInterface public void keep(String key, String value) { keep.set(key, value); }
+        @JavascriptInterface public void stopKeeping() { keep.clear(); }
+        @JavascriptInterface public void siteSaved() { keep.setSiteSaved(); }
+
         /** Opens Android's share menu with a card picture. */
         @JavascriptInterface public boolean share(String name, String base64) {
             try {
