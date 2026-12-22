@@ -1,4 +1,4 @@
-# Chaze..
+# Chaze
 
 A calm workout journal. Type what you did in plain words; the app turns each day into a structured entry and a collectible card you can scroll through and share. Built from the product plan: phase 1 (MVP) as an installable, offline-first web app (PWA). No build step. A name and password saves each journal, encrypted on the device, to the owner's Google Sheet so it can be restored; optional anonymous usage stats go to the same sheet (see `stats/README.md`).
 
