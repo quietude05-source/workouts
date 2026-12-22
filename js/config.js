@@ -10,6 +10,7 @@
     APP_SLUG: 'chaze', // used for file names (no punctuation),
     APP_SHORT_NAME: 'Chaze..',
     VERSION: '0.1.0',
-    STORAGE_KEY: 'chaze.v1'
+    STORAGE_KEY: 'chaze.v1',
+    STATS_URL: '' // the Google Apps Script web app address (see stats/README.md); empty = no stats
   };
 })(globalThis.DB = globalThis.DB || {});

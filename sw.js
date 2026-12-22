@@ -3,12 +3,12 @@
  * A new version is downloaded in the background and waits until the person taps Update
  * (or until the app is next started from closed). VERSION is stamped by `npm run release`.
  */
-const VERSION = '5fab17ab43';
+const VERSION = '553de0fb84';
 const CACHE = `chaze-${VERSION}`;
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/config.js', 'js/logo.js', 'js/exercises.js', 'js/format.js', 'js/parser.js', 'js/stats.js', 'js/backgrounds.js',
-  'js/icons.js', 'js/store.js', 'js/card.js', 'js/ui.js', 'js/install.js',
+  'js/icons.js', 'js/store.js', 'js/card.js', 'js/ui.js', 'js/install.js', 'js/usage.js',
   'js/views/today.js', 'js/views/daycard.js', 'js/views/journal.js', 'js/views/log.js',
   'js/views/overview.js', 'js/views/settings.js', 'js/app.js',
   'icons/icon.svg', 'icons/logo-mark.svg', 'icons/favicon.ico', 'icons/favicon-16.png', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'

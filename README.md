@@ -1,6 +1,6 @@
 # Chaze..
 
-A calm workout journal. Type what you did in plain words; the app turns each day into a structured entry and a collectible card you can scroll through and share. Built from the product plan: phase 1 (MVP) as an installable, offline-first web app (PWA). No account, no server, no build step. All data stays on the device.
+A calm workout journal. Type what you did in plain words; the app turns each day into a structured entry and a collectible card you can scroll through and share. Built from the product plan: phase 1 (MVP) as an installable, offline-first web app (PWA). No account, no server, no build step. Workouts stay on the device; optional anonymous usage stats go to the owner's Google Sheet (see `stats/README.md`).
 
 ## Run it
 
@@ -62,6 +62,10 @@ scripts/                dev server, icon generator and release stamp
 ## Browsers that override the theme
 
 The app tells browsers it handles light and dark itself, which Chrome's automatic dark theme respects. Some browsers (Samsung Internet in particular) still apply their own dark mode. In those, Settings shows the steps to turn it off, under Theme.
+
+## Usage stats
+
+`js/usage.js` sends a random id, visit, install status, browser and device type to a Google Sheet owned by the app's owner, once `STATS_URL` is set in `js/config.js`. Users can turn it off in Settings. Setup: [`stats/README.md`](stats/README.md).
 
 ## Releasing changes
 

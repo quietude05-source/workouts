@@ -61,7 +61,8 @@
       </section>
       <section class="panel form">
         <h3 class="section-h">Your data</h3>
-        <p class="hint">Everything is stored on this device. No account, no sync. Export whenever you like.</p>
+        <p class="hint">Your workouts are stored only on this device. No account, no sync. Export whenever you like.</p>
+        ${DB.usage.configured() ? `<label class="toggle"><span>Share anonymous usage stats<small>Visits, install status and browser type. Never your workouts or name.</small></span><input type="checkbox" id="s-stats" ${s.shareStats !== false ? 'checked' : ''}></label>` : ''}
         <div class="btn-grid"><button class="btn" id="x-csv">Export CSV</button><button class="btn" id="x-json">Export JSON</button><button class="btn" id="x-imp">Import</button><button class="btn primary" id="x-bak">Backup now</button></div>
         <button class="btn ghost danger-text" id="x-erase">Erase all data…</button>
       </section>
@@ -96,6 +97,7 @@
     on('#s-hap', 'change', (e) => { set({ haptics: e.target.checked }); DB.ui.haptic('tap'); });
     on('#s-snd', 'change', (e) => { set({ sound: e.target.checked }); DB.ui.sound('tock'); });
     on('#s-hold', 'change', (e) => set({ holdToSave: e.target.checked }));
+    on('#s-stats', 'change', (e) => set({ shareStats: e.target.checked }));
     on('#s-rm', 'change', (e) => set({ reduceMotion: e.target.checked }));
     on('#x-csv', 'click', () => { DB.ui.download(`${DB.config.APP_SLUG}-${DB.format.dateKey()}.csv`, DB.store.exportCSV(), 'text/csv'); DB.ui.toast('CSV exported.'); });
     const json = () => { DB.ui.download(`${DB.config.APP_SLUG}-backup-${DB.format.dateKey()}.json`, DB.store.exportJSON(), 'application/json'); DB.ui.toast('Backup saved.'); };
