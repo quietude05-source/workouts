@@ -1,4 +1,4 @@
-/* Settings: target, units, week start, theme, sound & haptics, default background, export/import/backup. */
+/* Settings: target, units, week start, theme, sound & haptics, default background, account, erase. */
 (function (DB) {
   const { $, $$, esc } = DB.ui;
   let root = null;
@@ -61,23 +61,41 @@
       </section>
       <section class="panel form">
         <h3 class="section-h">Your data</h3>
-        <p class="hint">Your workouts are stored only on this device. No account, no sync. Export whenever you like.</p>
+        <div id="account-box">${accountBox()}</div>
         ${DB.usage.configured() ? `<label class="toggle"><span>Share anonymous usage stats<small>Visits, install status and browser type. Never your workouts or name.</small></span><input type="checkbox" id="s-stats" ${s.shareStats !== false ? 'checked' : ''}></label>` : ''}
-        <div class="btn-grid"><button class="btn" id="x-csv">Export CSV</button><button class="btn" id="x-json">Export JSON</button><button class="btn" id="x-imp">Import</button><button class="btn primary" id="x-bak">Backup now</button></div>
         <button class="btn ghost danger-text" id="x-erase">Erase all data…</button>
       </section>
       <p class="about hint">${esc(DB.config.APP_NAME)} · version ${esc(DB.config.VERSION)}<span id="install-slot"></span></p>`;
     bind();
   }
 
-  function chooseImportMode() {
-    return new Promise((resolve) => {
-      let done = false;
-      const sh = DB.ui.sheet({ title: 'Import backup',
-        body: '<p class="sheet-msg">Merge adds the backup to what is already on this device. Replace swaps everything for the backup.</p><div class="sheet-btns col"><button class="btn primary" data-m="merge">Merge</button><button class="btn danger" data-m="replace">Replace everything</button><button class="btn ghost" data-m="">Cancel</button></div>',
-        onClose: () => { if (!done) resolve(null); } });
-      sh.body.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; done = true; resolve(b.dataset.m || null); sh.close(); });
+  /** What the person is told about where their workouts are. */
+  function accountBox() {
+    const a = DB.account;
+    if (!a.configured()) return '<p class="hint">Your workouts are stored only on this device.</p>';
+    if (!a.signedIn) return '<p class="hint">Your workouts are only on this device. Add a name and password to get them back after reinstalling.</p><button class="btn primary" id="x-in">Set name and password</button>';
+    const { pending, saved, problem } = a.status;
+    const when = saved ? new Date(saved).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    const line = pending ? `Waiting to save. ${problem}` : `Saved${when ? ' ' + when : ''}.`;
+    return `<p class="hint">Signed in as <b>${esc(a.name)}</b>. Use the same name and password to get your workouts back.</p>
+      <p class="hint" id="x-state">${esc(line)}</p><button class="btn ghost" id="x-out">Sign out</button>`;
+  }
+  function bindAccount() {
+    const signIn = $('#x-in', root);
+    if (signIn) signIn.addEventListener('click', () => DB.views.gate.show());
+    const out = $('#x-out', root);
+    if (out) out.addEventListener('click', async () => {
+      const ok = await DB.ui.confirm('Your workouts stay saved under your name and password, and are removed from this device.', 'Sign out', { title: 'Sign out?' });
+      if (!ok) return;
+      try { await DB.account.signOut(); DB.views.gate.show(); } catch (err) { DB.ui.toast(err.message); }
     });
+  }
+  // only this box is redrawn, so typing elsewhere on the page is not interrupted
+  function renderAccount() {
+    const box = root && $('#account-box', root);
+    if (!box) return;
+    box.innerHTML = accountBox();
+    bindAccount();
   }
 
   function bind() {
@@ -99,31 +117,19 @@
     on('#s-hold', 'change', (e) => set({ holdToSave: e.target.checked }));
     on('#s-stats', 'change', (e) => set({ shareStats: e.target.checked }));
     on('#s-rm', 'change', (e) => set({ reduceMotion: e.target.checked }));
-    on('#x-csv', 'click', () => { DB.ui.download(`${DB.config.APP_SLUG}-${DB.format.dateKey()}.csv`, DB.store.exportCSV(), 'text/csv'); DB.ui.toast('CSV exported.'); });
-    const json = () => { DB.ui.download(`${DB.config.APP_SLUG}-backup-${DB.format.dateKey()}.json`, DB.store.exportJSON(), 'application/json'); DB.ui.toast('Backup saved.'); };
-    on('#x-json', 'click', json);
-    on('#x-bak', 'click', json);
-    on('#x-imp', 'click', async () => {
-      const file = await DB.ui.pickFile('.json,application/json');
-      if (!file) return;
-      try {
-        const text = await DB.ui.readText(file);
-        const mode = await chooseImportMode();
-        if (!mode) return;
-        DB.store.importJSON(text, mode);
-        DB.store.refreshUnlocks();
-        DB.ui.toast(mode === 'replace' ? 'Backup restored.' : 'Backup merged.');
-      } catch (err) { DB.ui.toast(err.message || 'That file could not be imported.'); }
-    });
+    bindAccount();
     on('#x-erase', 'click', async () => {
-      const ok = await DB.ui.confirm('This deletes every entry, alias and setting on this device. Export a backup first if you want to keep anything.', 'Erase everything', { danger: true, title: 'Erase all data?' });
-      if (ok) { DB.store.eraseAll(); DB.ui.toast('All data erased.'); }
+      const signedIn = DB.account.signedIn;
+      const ok = await DB.ui.confirm(`This deletes every entry and setting on this device${signedIn ? ' and the copy saved under your name' : ''}. It can’t be undone.`, 'Erase everything', { danger: true, title: 'Erase all data?' });
+      if (!ok) return;
+      try { await DB.account.erase(); DB.ui.toast('All data erased.'); DB.views.gate.show(); } catch (err) { DB.ui.toast(`Nothing was erased. ${err.message}`); }
     });
   }
 
   function mount(el) {
     root = el;
     DB.store.subscribe((what) => { if (['settings', 'unlock', 'import', 'erase'].includes(what)) { const y = root.closest('.space').scrollTop; render(); root.closest('.space').scrollTop = y; } });
+    DB.account.subscribe(renderAccount);
     render();
   }
   DB.views = DB.views || {};

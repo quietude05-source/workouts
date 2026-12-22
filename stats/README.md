@@ -1,4 +1,4 @@
-# Usage stats in a Google Sheet
+# The Google Sheet: usage stats and saved journals
 
 One row per anonymous user (first and last visit, visit count, installed or not, browser, device, app version) and an Overview tab with totals. Only people you share the sheet with can see it.
 
@@ -19,6 +19,15 @@ One row per anonymous user (first and last visit, visit count, installed or not,
 2. Near the top, change `'change-me'` to a password only you know (at least 8 characters). Press **Save**.
 3. Press **Deploy > Manage deployments**, edit (pencil) the deployment the app uses, set **Version: New version**, and **Deploy**. The address stays the same, and **Who has access** stays **Anyone**.
 4. Open `https://quietude05-source.github.io/workouts/stats.html` and enter the password.
+
+## Saved journals
+
+The same script stores each person's journal, so it comes back after a reinstall. It needs no extra setup: once the latest `Code.gs` is deployed as a new version (steps 1 and 3 above), an **Accounts** tab appears when the first person signs up.
+
+- Journals are encrypted on the person's device. You cannot read them, or their names, from the sheet.
+- A forgotten password cannot be reset. Deleting that person's row removes their saved copy.
+- Do not edit the cells in that tab; a changed cell makes the journal unopenable.
+- After 10 wrong passwords for one name, that name is paused for 10 minutes.
 
 ## Good to know
 

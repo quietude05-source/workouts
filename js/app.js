@@ -161,7 +161,7 @@
     DB.views.log.mount($('#v-log'));
     DB.views.overview.mount($('#v-overview'));
     DB.views.settings.mount($('#v-settings'));
-    DB.store.subscribe((what) => { if (what === 'settings') applyTheme(); if (what === 'settings' || what === 'import' || what === 'erase') DB.install.refresh(); });
+    DB.store.subscribe((what) => { if (what === 'settings' || what === 'import') applyTheme(); if (what === 'settings' || what === 'import' || what === 'erase') DB.install.refresh(); });
     DB.store.refreshUnlocks();
     applyTheme();
     setInterval(applyTheme, 5 * 60 * 1000);
@@ -171,6 +171,7 @@
     updatePebble();
     requestAnimationFrame(() => go(current, false));
     DB.install.init();
+    DB.views.gate.init();
     DB.usage.init();
     restoreDraft();
     registerSW();

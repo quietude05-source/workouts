@@ -356,3 +356,16 @@ body.has-install .update-banner { top: calc(var(--safe-t) + 96px); }
 .log-day h3 { margin: 0 0 6px; font-size: .76rem; text-transform: uppercase; letter-spacing: .09em; color: var(--accent); }
 .log-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .98rem; line-height: 1.6; }
 .log-day.flash { box-shadow: 0 0 0 2.5px var(--accent); }
+
+/* ---------- name and password screen ---------- */
+.gate { position: fixed; inset: 0; z-index: 150; background: var(--paper); overflow-y: auto; display: flex; padding: calc(var(--safe-t) + 20px) 18px calc(var(--safe-b) + 20px); }
+.gate-card { margin: auto; width: min(100%, 380px); display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.gate-card img { align-self: center; border-radius: 18px; }
+.gate-card h2 { margin: 4px 0 0; font-size: 1.7rem; }
+.gate-card .field { text-align: left; margin: 0; }
+.gate-note { color: var(--ink-soft); font-size: .8rem; margin: 0; }
+.gate-error { color: #B5503B; font-size: .86rem; font-weight: 600; margin: 0; min-height: 1.3em; }
+:root[data-theme="night"] .gate-error { color: var(--accent); }
+.gate-skip { color: var(--ink-soft); font-size: .86rem; text-decoration: underline; padding: 6px; }
+/* the install banner waits until the person is in */
+body.gated .install-banner { display: none; }

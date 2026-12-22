@@ -1,7 +1,6 @@
 /*
- * On-device storage (localStorage). Everything is kept in one JSON document so it can be
- * exported / imported as a whole. Every record carries id + created + updated so cloud sync
- * and friend features can be added later without changing the shape.
+ * On-device storage (localStorage). Everything is kept in one JSON document, which account.js
+ * saves online (locked). Every record carries id + created + updated, so two copies can be merged.
  *
  * Logical tables (see README): entries -> items -> sets / cardio details, exercises, backgrounds.
  * They are stored nested inside each entry (items carry their own sets and cardio fields).
@@ -22,6 +21,8 @@
       textCards: true,      // cards show the typed text (older data is tidied once, see normalise)
       settings: { ...DEFAULT_SETTINGS },
       entries: {},          // dateKey -> entry
+      deleted: {},          // dateKey -> when it was deleted, so a saved copy does not bring it back
+      settingsAt: '',       // when settings last changed
       customExercises: [],  // exercises added by the user
       aliases: {},          // personal alias phrase -> exercise id (learned from corrections)
       merges: {},           // exercise id -> exercise id it was merged into
@@ -46,7 +47,7 @@
   function normalise(obj) {
     const base = fresh();
     const out = { ...base, ...obj, settings: { ...base.settings, ...(obj.settings || {}) } };
-    for (const k of ['entries', 'aliases', 'merges', 'renames', 'unlocked']) out[k] = out[k] || {};
+    for (const k of ['entries', 'deleted', 'aliases', 'merges', 'renames', 'unlocked']) out[k] = out[k] || {};
     out.customExercises = out.customExercises || [];
     out.favorites = out.favorites || [];
     if (!obj.textCards) dropAutoNotes(out.entries);
@@ -153,6 +154,7 @@
   }
   function deleteEntry(key) {
     delete data.entries[key];
+    data.deleted[key] = new Date().toISOString();
     commit('entry');
   }
   function entriesSorted(dir = 'desc') {
@@ -163,6 +165,7 @@
   // ---------- settings ----------
   function updateSettings(patch) {
     Object.assign(data.settings, patch);
+    data.settingsAt = new Date().toISOString();
     commit('settings');
   }
   function toggleFavorite(bgId) {
@@ -189,50 +192,26 @@
     return fresh;
   }
 
-  // ---------- import / export ----------
-  function exportJSON() {
-    return JSON.stringify({ app: DB.config.APP_NAME, exportedAt: new Date().toISOString(), ...data }, null, 2);
-  }
-  function importJSON(text, mode = 'merge') {
-    const obj = JSON.parse(text);
-    if (!obj || typeof obj !== 'object' || !obj.entries) throw new Error('This file is not a backup.');
-    const incoming = normalise(obj);
-    if (mode === 'replace') {
-      data = incoming;
-    } else {
-      for (const [k, e] of Object.entries(incoming.entries)) {
-        if (!data.entries[k] || data.entries[k].updated < e.updated) data.entries[k] = e;
-      }
-      const seen = new Set(data.customExercises.map((x) => x.id));
-      for (const x of incoming.customExercises) if (!seen.has(x.id)) data.customExercises.push(x);
-      Object.assign(data.aliases, incoming.aliases);
-      Object.assign(data.merges, incoming.merges);
-      Object.assign(data.renames, incoming.renames);
-      Object.assign(data.unlocked, incoming.unlocked);
-      data.favorites = Array.from(new Set(data.favorites.concat(incoming.favorites)));
+  // ---------- bringing in a saved copy ----------
+  /** The newer version of each day wins, and deleted days stay deleted. */
+  function merge(saved, preferSaved) {
+    const before = JSON.stringify(data);
+    const other = normalise(saved);
+    for (const [k, at] of Object.entries(other.deleted)) if (!data.deleted[k] || data.deleted[k] < at) data.deleted[k] = at;
+    for (const [k, e] of Object.entries(other.entries)) if (!data.entries[k] || data.entries[k].updated < e.updated) data.entries[k] = e;
+    for (const [k, e] of Object.entries(data.entries)) if (data.deleted[k] && data.deleted[k] >= e.updated) delete data.entries[k];
+    if (preferSaved || other.settingsAt > data.settingsAt) {
+      data.settings = other.settings;
+      data.settingsAt = other.settingsAt;
     }
-    commit('import');
-  }
-  function csvCell(v) {
-    const s = v == null ? '' : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  }
-  /** One row per set (strength) or per cardio item, ready for Google Sheets. */
-  function exportCSV() {
-    const rows = [['date', 'exercise', 'category', 'set', 'reps', 'weight', 'weight_unit', 'distance_km', 'duration_sec', 'pace_sec_per_km', 'mood', 'note', 'text']];
-    for (const e of entriesSorted('asc')) {
-      for (const it of e.items) {
-        const ex = exerciseById(it.exerciseId);
-        const name = ex ? ex.name : it.name;
-        if (it.sets && it.sets.length) {
-          it.sets.forEach((s, i) => rows.push([e.date, name, it.category, i + 1, s.reps, s.weight, s.unit, '', '', '', e.mood, e.note, e.rawText]));
-        } else {
-          rows.push([e.date, name, it.category, '', '', '', '', it.distanceKm != null ? F.round(it.distanceKm, 3) : '', it.durationSec, it.paceSecPerKm, e.mood, e.note, e.rawText]);
-        }
-      }
-      if (!e.items.length) rows.push([e.date, e.isRest ? 'Rest day' : '', e.isRest ? 'rest' : '', '', '', '', '', '', '', '', e.mood, e.note, e.rawText]);
-    }
-    return rows.map((r) => r.map(csvCell).join(',')).join('\n');
+    const seen = new Set(data.customExercises.map((x) => x.id));
+    for (const x of other.customExercises) if (!seen.has(x.id)) data.customExercises.push(x);
+    Object.assign(data.aliases, other.aliases);
+    Object.assign(data.merges, other.merges);
+    Object.assign(data.renames, other.renames);
+    Object.assign(data.unlocked, other.unlocked);
+    data.favorites = Array.from(new Set(data.favorites.concat(other.favorites)));
+    if (JSON.stringify(data) !== before) commit('import');
   }
   function eraseAll() {
     data = fresh();
@@ -246,6 +225,6 @@
     getEntry, saveEntry, updateEntry, deleteEntry, entriesSorted, reparseAll,
     updateSettings, toggleFavorite, isUnlocked, refreshUnlocks,
     allExercises, exerciseById, resolveId,
-    exportJSON, exportCSV, importJSON, eraseAll, uid
+    merge, eraseAll, uid
   };
 })(globalThis.DB = globalThis.DB || {});

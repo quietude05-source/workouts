@@ -112,13 +112,6 @@
       input.click();
     });
   }
-  function readText(file) {
-    return new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve(r.result); r.onerror = reject;
-      r.readAsText(file);
-    });
-  }
   /** Reads an image file and returns a downscaled JPEG data URL (keeps storage small). */
   function readPhoto(file, maxSide = 720) {
     return new Promise((resolve, reject) => {
@@ -141,5 +134,5 @@
     return ['Zeroth', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'][n] || `${n}th`;
   }
 
-  DB.ui = { $, $$, html, esc, toast, sheet, confirm: confirmSheet, haptic, sound, download, pickFile, readText, readPhoto, reduceMotion, ordinal };
+  DB.ui = { $, $$, html, esc, toast, sheet, confirm: confirmSheet, haptic, sound, download, pickFile, readPhoto, reduceMotion, ordinal };
 })(globalThis.DB = globalThis.DB || {});

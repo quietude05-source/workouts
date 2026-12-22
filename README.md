@@ -1,6 +1,6 @@
 # Chaze..
 
-A calm workout journal. Type what you did in plain words; the app turns each day into a structured entry and a collectible card you can scroll through and share. Built from the product plan: phase 1 (MVP) as an installable, offline-first web app (PWA). No account, no server, no build step. Workouts stay on the device; optional anonymous usage stats go to the owner's Google Sheet (see `stats/README.md`).
+A calm workout journal. Type what you did in plain words; the app turns each day into a structured entry and a collectible card you can scroll through and share. Built from the product plan: phase 1 (MVP) as an installable, offline-first web app (PWA). No build step. A name and password saves each journal, encrypted on the device, to the owner's Google Sheet so it can be restored; optional anonymous usage stats go to the same sheet (see `stats/README.md`).
 
 ## Run it
 
@@ -24,7 +24,7 @@ To use it on a phone, host the folder anywhere static (GitHub Pages, Netlify, Cl
 | **Log** | Every day's text exactly as typed into the writing box (editing a card doesn't change it), newest first, with search and jump-to-date |
 | **Day card** | Full-screen card, 4 layouts (Classic, Poster, Receipt, Minimal), background tray with 48 backgrounds, favourites (press and hold), photo, edit, duplicate as template, share as image (9:16, 1:1, 4:5), delete |
 | **Overview** | Weekly target and streak in weeks, year heatmap, weekly rhythm, milestones, swipeable monthly recap |
-| **Settings** | Weekly target, units, week start, theme (Auto, Light, Dusk, Night), haptics, sound, hold-to-save, default background, export CSV / JSON, import, backup |
+| **Settings** | Weekly target, units, week start, theme (Auto, Light, Dusk, Night), haptics, sound, hold-to-save, default background, sign out, erase all data |
 
 Navigation is a single floating pebble: swipe left and right between spaces, or tap the pebble for the radial menu.
 
@@ -52,7 +52,8 @@ js/format.js            number, unit and date helpers
 js/stats.js             streaks, personal bests, totals, milestones (derived, never stored)
 js/backgrounds.js       the 48 generated backgrounds
 js/card.js              DOM card + canvas image export
-js/store.js             localStorage data layer, import / export
+js/store.js             localStorage data layer
+js/account.js           name + password accounts: encrypts the journal and keeps the online copy level
 js/views/*.js           the screens
 icons/                  logo (SVG + PNGs + favicon.ico) and the original source image
 tests/                  parser tests
@@ -81,8 +82,12 @@ To rename the app: `js/config.js` (`APP_NAME`, `APP_SHORT_NAME`, `APP_SLUG` for 
 
 ## Data
 
-Stored in `localStorage` under `chaze.v1` as one JSON document. Every record carries `id`, `created` and `updated` so cloud sync and friend features can be added later without changing the shape. The plan's six tables map to: `entries` (with `items`, each carrying its `sets` or cardio fields inline), `customExercises` on top of the built-in library, and `unlocked` for backgrounds. Derived values (weekly count, streak, personal bests, totals, heatmap intensity) are computed, not stored. Export CSV gives one row per set or cardio item; JSON is a full backup that Import can merge or restore.
+Stored in `localStorage` under `chaze.v1` as one JSON document. Every record carries `id`, `created` and `updated` so cloud sync and friend features can be added later without changing the shape. The plan's six tables map to: `entries` (with `items`, each carrying its `sets` or cardio fields inline), `customExercises` on top of the built-in library, and `unlocked` for backgrounds. Derived values (weekly count, streak, personal bests, totals, heatmap intensity) are computed, not stored.
+
+### Accounts
+
+`js/account.js` derives two keys from the name and password (PBKDF2-SHA-256). The password is never sent or stored. One key identifies the person to the script; the other encrypts the journal (AES-GCM) before it leaves the device, so the sheet's owner cannot read it and **a forgotten password cannot be reset**. Each save carries a revision number, so two devices merge instead of overwriting: the newer version of each day wins and deleted days stay deleted. Signing out saves first and then clears the device; Erase all data also deletes the online copy. Set `SYNC_URL` to `''` in `js/config.js` to switch accounts off.
 
 ## Not in this version (per the plan)
 
-AI parsing fallback, health-app import, cloud backup, crews, the four extra earned backgrounds / milestone rewards, and 3-second video export for stories. Fonts use system fallbacks (Fraunces / Manrope / Caveat are used if installed); bundle the font files in `css/` for the exact look.
+AI parsing fallback, health-app import, crews, the four extra earned backgrounds / milestone rewards, and 3-second video export for stories. Fonts use system fallbacks (Fraunces / Manrope / Caveat are used if installed); bundle the font files in `css/` for the exact look.
