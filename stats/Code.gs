@@ -6,10 +6,14 @@
  * visit. Nothing about workouts, and no names, is ever sent.
  *
  * Tabs: "Overview" (totals), "Users" (one row per anonymous user), "Daily" (visits per day).
- * With Dashboard.html added, it also serves a private stats page (doGet).
+ * The stats page (stats.html on the app's site) reads them back, only with the password below.
  */
+// Change this to a password only you know, at least 8 characters, here in the Apps Script editor.
+// Never save your real password in the app's public code.
+var PASSWORD = 'change-me';
 var USER_HEADERS = ['User ID', 'First visit', 'Last visit', 'Visits', 'Installed', 'Installed seen', 'Last opened as', 'Browser', 'Device', 'App version'];
 var MAX_USERS = 20000; // a stop for junk traffic
+var MAX_WRONG = 10; // wrong passwords before reading pauses for 10 minutes
 
 function setup() {
   var book = SpreadsheetApp.getActiveSpreadsheet();
@@ -51,20 +55,20 @@ function tab_(book, name) {
   return book.getSheetByName(name) || book.insertSheet(name);
 }
 
-/**
- * The private stats page. It opens only for the Google account that owns this script:
- * publish it as its own web app with "Who has access: Only myself" (see stats/README.md).
- * The check below refuses everyone else even if it is published more widely by mistake.
- */
-function doGet() {
-  var visitor = Session.getActiveUser().getEmail();
-  if (!visitor || visitor !== Session.getEffectiveUser().getEmail()) {
-    return HtmlService.createHtmlOutput('<p>This page is private.</p>');
+/** Answers the stats page: the data only for the right password, with a pause after many wrong ones. */
+function answer_(key) {
+  var reply = function (body) {
+    return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
+  };
+  if (PASSWORD === 'change-me' || PASSWORD.length < 8) return reply({ error: 'not-set' });
+  var cache = CacheService.getScriptCache();
+  var wrong = Number(cache.get('wrong')) || 0;
+  if (wrong >= MAX_WRONG) return reply({ error: 'locked' });
+  if (key !== PASSWORD) {
+    cache.put('wrong', String(wrong + 1), 600);
+    return reply({ error: 'wrong-password' });
   }
-  var page = HtmlService.createTemplateFromFile('Dashboard');
-  // "<" is escaped so nothing in the sheet can end the script block it is written into
-  page.data = JSON.stringify(read_()).replace(/</g, '\\u003c');
-  return page.evaluate().setTitle('App stats').addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  return reply({ data: read_() });
 }
 
 function read_() {
@@ -72,7 +76,7 @@ function read_() {
   var zone = book.getSpreadsheetTimeZone();
   var rows = function (name, width) {
     var sheet = book.getSheetByName(name);
-    var last = sheet.getLastRow();
+    var last = sheet ? sheet.getLastRow() : 0;
     return last > 1 ? sheet.getRange(2, 1, last - 1, width).getValues() : [];
   };
   var time = function (v) { return v ? new Date(v).getTime() : 0; };
@@ -88,7 +92,7 @@ function read_() {
   };
 }
 
-/** The app posts here. It only ever writes; nothing can be read back. */
+/** The app posts visits here; the stats page posts { action: 'read', key } to get the numbers. */
 function doPost(e) {
   var reply = ContentService.createTextOutput('ok');
   var data;
@@ -96,6 +100,7 @@ function doPost(e) {
     if (!e || !e.postData || e.postData.contents.length > 1000) return reply;
     data = JSON.parse(e.postData.contents);
   } catch (err) { return reply; }
+  if (data && data.action === 'read') return answer_(String(data.key || ''));
   if (!data || !/^[a-z0-9-]{8,40}$/i.test(data.id) || (data.event !== 'visit' && data.event !== 'install')) return reply;
 
   var lock = LockService.getScriptLock();

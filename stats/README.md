@@ -11,21 +11,19 @@ One row per anonymous user (first and last visit, visit count, installed or not,
 5. Press **Deploy > New deployment**, pick the type **Web app**, set **Execute as: Me** and **Who has access: Anyone**, then **Deploy**.
 6. Copy the **Web app URL** (it ends in `/exec`). That goes into `STATS_URL` in `js/config.js`.
 
-## Private stats page (optional)
+## Private stats page
 
-A web page with an overview, visits per day, browser and device breakdowns and a searchable list of users, read from the sheet each time you open it.
+[`stats.html`](../stats.html) on the app's site shows an overview (totals, visits per day, browser and device breakdowns) and a People list with every user, read from the sheet each time. It is not linked from the app, and it shows nothing without your password.
 
 1. In the same Apps Script project, replace everything in `Code.gs` with the latest [`Code.gs`](Code.gs).
-2. Press **+** next to Files, choose **HTML**, name it `Dashboard`, and paste in all of [`Dashboard.html`](Dashboard.html). Save.
-3. Choose **setup** and press **Run** once, and allow the new permission (it lets the script check that the visitor is you).
-4. Press **Deploy > New deployment** (not Manage deployments), type **Web app**, **Execute as: Me**, **Who has access: Only myself**, then **Deploy**.
-5. The **Web app URL** it shows is your stats page. Bookmark it. It opens only when you are signed in to that Google account.
-
-Leave the first deployment (the one the app sends to) as it is. If the page shows a Google error, you may be signed in to several accounts: open it in a browser that has only this one.
+2. Near the top, change `'change-me'` to a password only you know (at least 8 characters). Press **Save**.
+3. Press **Deploy > Manage deployments**, edit (pencil) the deployment the app uses, set **Version: New version**, and **Deploy**. The address stays the same, and **Who has access** stays **Anyone**.
+4. Open `https://quietude05-source.github.io/workouts/stats.html` and enter the password.
 
 ## Good to know
 
-- "Anyone" lets the app send messages without signing in. The script only writes; nobody can read your sheet through that address.
+- "Anyone" lets the app send messages without signing in. Reading through that address needs your password, so pick a long one. After 10 wrong tries, reading pauses for 10 minutes.
+- When you paste a newer `Code.gs`, set your password in it again before deploying.
 - The address is visible in the app's code, so someone determined could send made-up visits.
 - A "user" is a browser on a device. The same person on two devices counts twice. On iPhone the home screen app and Safari count separately.
 - "Installed" stays Yes once seen: browsers do not say when an app is removed.
