@@ -3,7 +3,7 @@
  * A new version is downloaded in the background and waits until the person taps Update
  * (or until the app is next started from closed). VERSION is stamped by `npm run release`.
  */
-const VERSION = 'ed96aefced';
+const VERSION = '0e1314ff49';
 const CACHE = `chaze-${VERSION}`;
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
@@ -16,7 +16,13 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   // 'reload' skips the browser's own HTTP cache, so a new version never picks up old files
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((a) => new Request(a, { cache: 'reload' })))));
+  event.waitUntil(caches.keys().then(async (keys) => {
+    const c = await caches.open(CACHE);
+    await c.addAll(ASSETS.map((a) => new Request(a, { cache: 'reload' })));
+    // Copies from before the Update button (caches named chaze-v1, v2 …) have no way to ask,
+    // so this version takes over from them without waiting.
+    if (keys.some((k) => /^chaze-v\d+$/.test(k))) await self.skipWaiting();
+  }));
 });
 
 self.addEventListener('message', (event) => {
