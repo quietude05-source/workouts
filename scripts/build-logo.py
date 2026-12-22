@@ -49,11 +49,27 @@ cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
 
 INK = f'fill="{FG_HEX}" stroke="{FG_HEX}" stroke-width="{BOLD}" stroke-linejoin="round"'
 
+# Soft 3D look for the icon tiles: light from above on the tile and the eagle, a thin bright upper edge on the eagle
+# and a blurred shadow under it. The middle of each gradient is the flat colour, so the logo keeps its colours.
+# logo-mark.svg and js/logo.js stay flat, because the card signature is tiny and takes the card's own ink colour.
+TILE_LIGHT, TILE_DARK = '#737474', '#5B5C5C'
+EAGLE_LIGHT, EAGLE_DARK = '#373939', '#151616'
+EDGE = '#7C7E7E'
+
 def tile(scale, rounded):
     """512 x 512 icon with the eagle centred; `scale` maps source pixels to icon units."""
-    shape = f'<rect width="512" height="512" rx="112" fill="{BG_HEX}"/>' if rounded else f'<rect width="512" height="512" fill="{BG_HEX}"/>'
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">{shape}'
-            f'<path transform="translate(256 256) scale({scale:.4f}) translate({-cx:.2f} {-cy:.2f})" {INK} d="{path}"/></svg>\n')
+    corner = ' rx="112"' if rounded else ''
+    line = f'stroke-width="{BOLD}" stroke-linejoin="round"'
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>'
+            f'<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop stop-color="{TILE_LIGHT}"/><stop offset=".5" stop-color="{BG_HEX}"/><stop offset="1" stop-color="{TILE_DARK}"/></linearGradient>'
+            f'<linearGradient id="e" gradientUnits="userSpaceOnUse" x1="0" y1="{y0}" x2="0" y2="{y1}"><stop stop-color="{EAGLE_LIGHT}"/><stop offset=".5" stop-color="{FG_HEX}"/><stop offset="1" stop-color="{EAGLE_DARK}"/></linearGradient>'
+            '<filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="3"/></filter>'
+            f'<path id="b" d="{path}"/></defs>'
+            f'<rect width="512" height="512"{corner} fill="url(#t)"/>'
+            f'<g transform="translate(256 256) scale({scale:.4f}) translate({-cx:.2f} {-cy:.2f})" {line}>'
+            '<use href="#b" y="4" fill="#000" stroke="#000" opacity=".34" filter="url(#s)"/>'
+            f'<use href="#b" y="-.5" fill="{EDGE}" stroke="{EDGE}"/>'
+            '<use href="#b" fill="url(#e)" stroke="url(#e)"/></g></svg>\n')
 
 def write(rel, text):
     with open(os.path.join(ROOT, rel), 'w') as f: f.write(text)
