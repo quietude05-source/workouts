@@ -150,40 +150,6 @@
     return !!pbs[e.date];
   }
 
-  // ---------- exercise pages ----------
-  function exerciseSessions(entries, exerciseId, resolveId = (x) => x) {
-    const out = [];
-    for (const e of Object.values(entries).sort((a, b) => (a.date < b.date ? -1 : 1))) {
-      const its = e.items.filter((it) => resolveId(it.exerciseId) === exerciseId);
-      if (its.length) out.push({ date: e.date, entry: e, items: its });
-    }
-    return out;
-  }
-  function exerciseSummary(entries, exerciseId, resolveId) {
-    const sessions = exerciseSessions(entries, exerciseId, resolveId);
-    let bestKg = 0; let bestSet = null; let volumeKg = 0; let distanceKm = 0; let bestPace = null; let longest = 0;
-    const trend = [];
-    for (const s of sessions) {
-      let dayTop = 0; let dayDist = 0; let dayPace = null;
-      for (const it of s.items) {
-        for (const set of it.sets || []) {
-          const kg = F.toKg(set.weight, set.unit) || 0;
-          volumeKg += kg * (set.reps || 0);
-          if (kg > dayTop) dayTop = kg;
-          if (kg > bestKg) { bestKg = kg; bestSet = set; }
-        }
-        dayDist += it.distanceKm || 0;
-        if (it.paceSecPerKm && it.distanceKm >= 1 && (dayPace == null || it.paceSecPerKm < dayPace)) dayPace = it.paceSecPerKm;
-      }
-      distanceKm += dayDist;
-      longest = Math.max(longest, dayDist);
-      if (dayPace && (bestPace == null || dayPace < bestPace)) bestPace = dayPace;
-      trend.push({ date: s.date, weightKg: dayTop || null, distanceKm: dayDist || null, paceSec: dayPace });
-    }
-    return { sessions, count: sessions.length, bestKg, bestSet, volumeKg, distanceKm, bestPace, longest, trend,
-      last: sessions.length ? sessions[sessions.length - 1] : null };
-  }
-
   // ---------- overview ----------
   /** 0..4 shading for the year heatmap. */
   function intensity(e) {
@@ -296,7 +262,7 @@
 
   DB.stats = {
     isSession, sessionList, entryTotals, heroStat, primaryCategory, filterGroups, weekCounts, streakWeeks, longestStreak,
-    weeklyRhythm, sessionsThisWeek, daysSinceLast, personalBests, entryHasPB, exerciseSessions, exerciseSummary,
+    weeklyRhythm, sessionsThisWeek, daysSinceLast, personalBests, entryHasPB,
     intensity, muscleBalance, monthSummary, summaryLine, milestones, monthsActive
   };
 })(globalThis.DB = globalThis.DB || {});

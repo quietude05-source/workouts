@@ -174,23 +174,6 @@
     data.aliases[phrase] = exerciseId;
     commit('alias');
   }
-  function mergeExercise(fromId, intoId) {
-    if (fromId === intoId) return;
-    data.merges[fromId] = intoId;
-    const from = allExercises().find((e) => e.id === fromId);
-    if (from) {
-      data.aliases[from.name.toLowerCase()] = intoId;
-      for (const a of from.aliases || []) data.aliases[a] = intoId;
-    }
-    for (const e of Object.values(data.entries)) {
-      for (const it of e.items) it.exerciseId = resolveId(it.exerciseId);
-    }
-    commit('exercises');
-  }
-  function renameExercise(id, name) {
-    data.renames[id] = name;
-    commit('exercises');
-  }
   function toggleFavorite(bgId) {
     const i = data.favorites.indexOf(bgId);
     if (i >= 0) data.favorites.splice(i, 1);
@@ -270,7 +253,7 @@
     get settings() { return data.settings; },
     get data() { return data; },
     getEntry, saveEntry, updateEntry, deleteEntry, entriesSorted, reparseAll, parseText,
-    updateSettings, learnAlias, mergeExercise, renameExercise, toggleFavorite, isUnlocked, refreshUnlocks,
+    updateSettings, learnAlias, toggleFavorite, isUnlocked, refreshUnlocks,
     allExercises, visibleExercises, exerciseById, resolveId, addExercise,
     exportJSON, exportCSV, importJSON, eraseAll, uid
   };

@@ -1,10 +1,10 @@
-/* App shell: horizontal pager between the five spaces, the floating "pebble" menu,
+/* App shell: horizontal pager between the four spaces, the floating "pebble" menu,
  * time-of-day theming, install prompt and service worker registration. */
 (function (DB) {
   const { $, $$, html } = DB.ui;
   const SPACES = [
     { id: 'today', label: 'Today', icon: 'today' }, { id: 'journal', label: 'Journal', icon: 'journal' },
-    { id: 'exercises', label: 'Exercises', icon: 'exercises' }, { id: 'overview', label: 'Overview', icon: 'overview' },
+    { id: 'overview', label: 'Overview', icon: 'overview' },
     { id: 'settings', label: 'Settings', icon: 'settings' }
   ];
   let pager = null; let pebble = null; let menu = null; let current = 'today';
@@ -77,7 +77,7 @@
     }, { passive: true });
     window.addEventListener('resize', () => go(current, false));
     document.addEventListener('keydown', (e) => {
-      if (e.target.closest('input, textarea, select') || $('.sheet-wrap') || $('.daycard-view') || $('.ex-page')) return;
+      if (e.target.closest('input, textarea, select') || $('.sheet-wrap') || $('.daycard-view')) return;
       const i = indexOf(current);
       if (e.key === 'ArrowRight' && i < SPACES.length - 1) go(SPACES[i + 1].id);
       if (e.key === 'ArrowLeft' && i > 0) go(SPACES[i - 1].id);
@@ -98,7 +98,6 @@
     buildShell();
     DB.views.today.mount($('#v-today'));
     DB.views.journal.mount($('#v-journal'));
-    DB.views.exercises.mount($('#v-exercises'));
     DB.views.overview.mount($('#v-overview'));
     DB.views.settings.mount($('#v-settings'));
     DB.store.subscribe((what) => { if (what === 'settings') applyTheme(); if (what === 'settings' || what === 'import' || what === 'erase') DB.install.refresh(); });

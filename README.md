@@ -22,7 +22,6 @@ To use it on a phone, host the folder anywhere static (GitHub Pages, Netlify, Cl
 | **Today** | Greeting, week ring, the writing box with a live read-back of what the app understood, quick chips, hold-to-save, mood picker, today's card |
 | **Journal** | Stack of day cards, month dividers with summaries, quiet gap strips, filter and search drawer, Calendar view (tap the grid button or pinch) |
 | **Day card** | Full-screen card, 4 layouts (Classic, Poster, Receipt, Minimal), background tray with 48 backgrounds, favourites (press and hold), photo, edit, duplicate as template, share as image (9:16, 1:1, 4:5), delete |
-| **Exercises** | A page per exercise built from your logs: best set, volume, distance, pace, trend line, personal-best stars, rename and merge |
 | **Overview** | Year heatmap, weekly rhythm vs target, streak in weeks, body balance, milestones, swipeable monthly recap |
 | **Settings** | Weekly target, units, week start, theme (Auto, Light, Dusk, Night), haptics, sound, hold-to-save, default background, export CSV / JSON, import, backup |
 
@@ -51,7 +50,7 @@ js/stats.js             streaks, personal bests, totals, milestones (derived, ne
 js/backgrounds.js       the 48 generated backgrounds
 js/card.js              DOM card + canvas image export
 js/store.js             localStorage data layer, import / export
-js/views/*.js           the six screens
+js/views/*.js           the five screens
 icons/                  logo (SVG + PNGs + favicon.ico) and the original source image
 tests/                  parser tests
 scripts/                dev server and icon generator
