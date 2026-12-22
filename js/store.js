@@ -9,7 +9,7 @@
   const F = DB.format;
   const DEFAULT_SETTINGS = {
     name: '', initials: '', weeklyTarget: 3, weightUnit: 'kg', distanceUnit: 'km', weekStart: 1,
-    theme: 'auto', sound: false, haptics: true, holdToSave: true, defaultBackground: '', reduceMotion: false, shareStats: true
+    theme: 'auto', sound: false, haptics: true, holdToSave: true, defaultBackground: '', reduceMotion: false, shareStats: true, feedbackDone: ''
   };
 
   let data = fresh();
@@ -200,10 +200,12 @@
     for (const [k, at] of Object.entries(other.deleted)) if (!data.deleted[k] || data.deleted[k] < at) data.deleted[k] = at;
     for (const [k, e] of Object.entries(other.entries)) if (!data.entries[k] || data.entries[k].updated < e.updated) data.entries[k] = e;
     for (const [k, e] of Object.entries(data.entries)) if (data.deleted[k] && data.deleted[k] >= e.updated) delete data.entries[k];
+    const feedbackDone = data.settings.feedbackDone || other.settings.feedbackDone; // once given, never asked again
     if (preferSaved || other.settingsAt > data.settingsAt) {
       data.settings = other.settings;
       data.settingsAt = other.settingsAt;
     }
+    data.settings.feedbackDone = feedbackDone;
     const seen = new Set(data.customExercises.map((x) => x.id));
     for (const x of other.customExercises) if (!seen.has(x.id)) data.customExercises.push(x);
     Object.assign(data.aliases, other.aliases);

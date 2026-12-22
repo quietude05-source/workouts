@@ -54,11 +54,17 @@ js/backgrounds.js       the 48 generated backgrounds
 js/card.js              DOM card + canvas image export
 js/store.js             localStorage data layer
 js/account.js           name + password accounts: encrypts the journal and keeps the online copy level
+js/feedback.js          sends feedback to the sheet, holding it until the sheet has it
+cards/                  photo card pictures, by category
 js/views/*.js           the screens
 icons/                  logo (SVG + PNGs + favicon.ico) and the original source image
 tests/                  parser tests
 scripts/                dev server, icon generator and release stamp
 ```
+
+### Photo cards
+
+"More cool cards" on the day card asks for feedback once (drawbacks, a feature idea or improvement, and a feeling are required), then opens the pictures in `cards/` by category. To add one, put the file in its folder and add a line to `PHOTO_SETS` in `js/backgrounds.js`. Everything in `cards/` is public.
 
 ## Browsers that override the theme
 

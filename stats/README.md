@@ -29,6 +29,10 @@ The same script stores each person's journal, so it comes back after a reinstall
 - Do not edit the cells in that tab; a changed cell makes the journal unopenable.
 - After 10 wrong passwords for one name, that name is paused for 10 minutes.
 
+## Feedback
+
+Answers from the app's "More cool cards" form go to a **Feedback** tab and to the Feedback tab of the stats page. After updating `Code.gs`, deploy a new version (steps 1 and 3 above); no new permission is needed. Answers given before that wait on the person's device and arrive afterwards. Unlike journals, feedback is plain text, with the person's name if they left it in.
+
 ## Good to know
 
 - "Anyone" lets the app send messages without signing in. Reading through that address needs your password, so pick a long one. After 10 wrong tries, reading pauses for 10 minutes.

@@ -3,14 +3,15 @@
  * A new version is downloaded in the background and waits until the person taps Update
  * (or until the app is next started from closed). VERSION is stamped by `npm run release`.
  */
-const VERSION = '69db0b27fb';
+const VERSION = '2acda1a60e';
 const CACHE = `chaze-${VERSION}`;
+const PICTURES = 'cards-v1'; // photo cards are kept once seen, across versions
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/config.js', 'js/logo.js', 'js/exercises.js', 'js/format.js', 'js/parser.js', 'js/stats.js', 'js/backgrounds.js',
-  'js/icons.js', 'js/store.js', 'js/card.js', 'js/ui.js', 'js/install.js', 'js/usage.js', 'js/account.js',
+  'js/icons.js', 'js/store.js', 'js/card.js', 'js/ui.js', 'js/install.js', 'js/usage.js', 'js/account.js', 'js/feedback.js',
   'js/views/today.js', 'js/views/daycard.js', 'js/views/journal.js', 'js/views/log.js',
-  'js/views/overview.js', 'js/views/settings.js', 'js/views/gate.js', 'js/app.js',
+  'js/views/overview.js', 'js/views/settings.js', 'js/views/gate.js', 'js/views/gallery.js', 'js/app.js',
   'icons/icon.svg', 'icons/logo-mark.svg', 'icons/favicon.ico', 'icons/favicon-16.png', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
 ];
 
@@ -39,6 +40,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (new URL(req.url).pathname.includes('/cards/')) {
+    event.respondWith(caches.open(PICTURES).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) c.put(req, res.clone());
+      return res;
+    }))));
+    return;
+  }
   // Only this version's cache is read, so old and new files are never mixed.
   event.respondWith(
     caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || fetch(req).catch(() =>

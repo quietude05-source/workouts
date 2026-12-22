@@ -50,6 +50,8 @@
   th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   th { color: var(--soft); font-weight: 600; }
   .yes { color: var(--good); font-weight: 700; }
+  .fb h3 { font-size: 1rem; margin: 0; } .fb .sub { margin: 0 0 8px; }
+  .fb dt { color: var(--soft); font-size: .78rem; margin-top: 8px; } .fb dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   details summary { cursor: pointer; color: var(--soft); font-size: .86rem; margin-top: 8px; }
   .scroll { overflow-x: auto; }
   @media (max-width: 640px) {
@@ -78,6 +80,7 @@
       <div role="tablist" aria-label="Pages">
         <button type="button" class="tab" role="tab" id="tab-overview" aria-controls="overview" aria-selected="true">Overview</button>
         <button type="button" class="tab" role="tab" id="tab-people" aria-controls="people" aria-selected="false">People</button>
+        <button type="button" class="tab" role="tab" id="tab-feedback" aria-controls="feedback" aria-selected="false">Feedback</button>
       </div>
       <span class="gap"></span>
       <button type="button" id="refresh">Refresh</button>
@@ -108,6 +111,11 @@
         <div class="scroll"><table id="users"><thead><tr></tr></thead><tbody></tbody></table></div>
         <p class="sub" id="count" style="margin:10px 0 0"></p>
       </section>
+    </div>
+
+    <div id="feedback" role="tabpanel" hidden>
+      <section class="tiles" id="fb-tiles"></section>
+      <section id="fb-list"></section>
     </div>
   </div>
 </main>
@@ -198,6 +206,30 @@
         $('splits').appendChild(card);
       });
       drawPeople();
+      drawFeedback(data.feedback);
+    }
+
+    function drawFeedback(list) {
+      var tiles = $('fb-tiles'), box = $('fb-list');
+      tiles.textContent = ''; box.textContent = '';
+      if (!list) { box.appendChild(el('p', 'To collect feedback, paste the new Code.gs into your Apps Script and deploy a new version.', 'card')); return; }
+      var average = function (values) { return values.length ? (values.reduce(function (a, b) { return a + b; }, 0) / values.length).toFixed(1) : '-'; };
+      [['Responses', list.length],
+        ['Average feeling, out of 5', average(list.map(function (f) { return f.feeling; }).filter(Boolean))],
+        ['Average recommend, out of 10', average(list.map(function (f) { return f.recommend; }).filter(function (v) { return v !== ''; }))]
+      ].forEach(function (t) { var d = el('div', null, 'tile'); d.appendChild(el('b', t[1])); d.appendChild(el('span', t[0])); tiles.appendChild(d); });
+      if (!list.length) box.appendChild(el('p', 'No feedback yet.', 'card'));
+      var faces = ['', '😞 Bad', '🙁 Meh', '😐 Okay', '🙂 Good', '🤩 Love it'];
+      list.forEach(function (f) {
+        var card = el('article', null, 'card fb');
+        card.appendChild(el('h3', (f.name || 'No name') + ' · ' + (faces[f.feeling] || '')));
+        card.appendChild(el('p', [when(f.sent), f.device, f.browser].filter(Boolean).join(' · '), 'sub'));
+        var dl = el('dl'); dl.style.margin = '0';
+        [['Drawbacks', f.drawbacks], ['Ideas and improvements', f.ideas], ['Likes most', f.likes], ['Would recommend (0 to 10)', f.recommend], ['Card pictures wanted', f.wanted]]
+          .forEach(function (q) { if (q[1] !== '') { dl.appendChild(el('dt', q[0])); dl.appendChild(el('dd', q[1])); } });
+        card.appendChild(dl);
+        box.appendChild(card);
+      });
     }
 
     function showLogin(message) {
@@ -246,13 +278,14 @@
     }
 
     function tab(name) {
-      ['overview', 'people'].forEach(function (t) {
+      ['overview', 'people', 'feedback'].forEach(function (t) {
         $(t).hidden = t !== name;
         $('tab-' + t).setAttribute('aria-selected', String(t === name));
       });
     }
     $('tab-overview').addEventListener('click', function () { tab('overview'); });
     $('tab-people').addEventListener('click', function () { tab('people'); });
+    $('tab-feedback').addEventListener('click', function () { tab('feedback'); });
     $('login').addEventListener('submit', function (e) { e.preventDefault(); load($('password').value, $('remember').checked); });
     $('refresh').addEventListener('click', function () { load(password); });
     $('logout').addEventListener('click', function () { save(''); password = ''; tab('overview'); showLogin(); });
