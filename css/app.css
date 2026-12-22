@@ -65,6 +65,17 @@ em { font-style: normal; }
 .menu-item.on span { color: var(--ink); }
 .radial.open .menu-item { opacity: 1; transform: translate(var(--x), var(--y)) scale(1); pointer-events: auto; }
 
+/* first visit: points out that the pebble is a button */
+.menu-hint { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); padding: .5rem 1rem; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 700; font-size: .92rem; white-space: nowrap; box-shadow: 0 10px 22px -8px rgba(var(--shadow), .5); animation: hint-bob 1.6s ease-in-out infinite; }
+.menu-hint::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 0 0 3px 0; background: inherit; transform: rotate(45deg); }
+.menu-hint + .pebble { animation: hint-ring 1.6s ease-out infinite; }
+body:has(.menu-hint) #toast { bottom: calc(var(--safe-b) + 158px); } /* keep messages off the bubble */
+body:has(.menu-hint) .space { padding-bottom: calc(var(--safe-b) + 164px); } /* and let Save scroll clear of it */
+@keyframes hint-bob { 50% { transform: translate(-50%, -5px); } }
+@keyframes hint-ring { from { outline: 3px solid var(--accent); outline-offset: 0; } to { outline: 3px solid transparent; outline-offset: 14px; } }
+.reduce-motion .menu-hint, .reduce-motion .menu-hint + .pebble { animation: none; }
+@media (prefers-reduced-motion: reduce) { .menu-hint, .menu-hint + .pebble { animation: none; } }
+
 /* ---------- buttons, chips, forms ---------- */
 .btn { padding: .65rem 1.2rem; border-radius: 999px; background: var(--surface); box-shadow: 0 1px 0 var(--line), 0 0 0 1px var(--line); font-weight: 600; font-size: .92rem; transition: transform .2s var(--ease); }
 .btn:active { transform: scale(.96); }

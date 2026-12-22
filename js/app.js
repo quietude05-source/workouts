@@ -50,9 +50,28 @@
     $$('.space', pager).forEach((el) => { el.inert = el.dataset.space !== current; });
   }
   function toggleMenu() {
+    hideMenuHint();
     const open = menu.classList.toggle('open');
     pebble.setAttribute('aria-expanded', String(open));
     DB.ui.haptic('tick');
+  }
+  function hideMenuHint() {
+    const hint = $('.menu-hint');
+    if (hint) hint.remove();
+  }
+  /**
+   * First visit only: a "Click me" bubble over the pebble, because nothing else says it is a button.
+   * It stays until the pebble is tapped. Someone who already has workouts knows their way around.
+   */
+  function menuHint() {
+    hideMenuHint();
+    if (document.body.classList.contains('gated')) return; // the sign-in screen calls this when it closes
+    if (DB.store.settings.menuHintSeen || Object.keys(DB.store.data.entries).length) return;
+    const hint = html('<button class="menu-hint" type="button" aria-label="Click me to open the menu">Click me</button>');
+    // the bubble is gone by the time the page sees this tap, which would count as a tap outside the menu
+    hint.addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); pebble.focus({ preventScroll: true }); });
+    pebble.before(hint);
+    DB.store.updateSettings({ menuHintSeen: true });
   }
   function closeMenu() { menu.classList.remove('open'); pebble.setAttribute('aria-expanded', 'false'); }
 
@@ -224,10 +243,11 @@
     DB.usage.init();
     DB.feedback.init();
     restoreDraft();
+    menuHint();
     registerSW();
     document.body.classList.add('ready');
   }
 
-  DB.app = { init, go, openDay, applyTheme, version, checkForUpdate, SPACES };
+  DB.app = { init, go, menuHint, openDay, applyTheme, version, checkForUpdate, SPACES };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })(globalThis.DB = globalThis.DB || {});

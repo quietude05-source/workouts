@@ -9,6 +9,7 @@
     screen = null;
     document.body.classList.remove('gated');
     $('#app').inert = false;
+    DB.app.menuHint();
   }
 
   /** mode: 'enter' asks for name and password, 'create' asks for the password once more. */

@@ -26,7 +26,7 @@ To use it on a phone, host the folder anywhere static (GitHub Pages, Netlify, Cl
 | **Overview** | Weekly target and streak in weeks, year heatmap, weekly rhythm, milestones, swipeable monthly recap |
 | **Settings** | Weekly target, units, week start, theme (Auto, Light, Dusk, Night), haptics, sound, hold-to-save, default background, sign out, erase all data |
 
-Navigation is a single floating pebble: swipe left and right between spaces, or tap the pebble for the radial menu.
+Navigation is a single floating pebble: swipe left and right between spaces, or tap the pebble for the radial menu. On someone's first visit a "Click me" bubble sits over the pebble until it is tapped.
 
 ### Your words on the card
 
