@@ -144,7 +144,7 @@
     }).join('');
     body.innerHTML = `
       <div class="writer">
-        ${state.writing === 'replace' ? '<p class="mode-note">Editing today’s entry</p>' : state.writing === 'append' ? '<p class="mode-note">Adding to today’s card</p>' : ''}
+        ${state.writing === 'replace' ? '<p class="mode-note">Editing the card only. The Log keeps what you first typed.</p>' : state.writing === 'append' ? '<p class="mode-note">Adding to today’s card</p>' : ''}
         <textarea id="box" class="box" rows="5" spellcheck="true" autocapitalize="sentences" aria-label="What did you do?" placeholder="${esc(PLACEHOLDERS[phIndex % PLACEHOLDERS.length])}">${esc(state.draft)}</textarea>
         <div class="quick-row">${quick}</div>
         <div class="save-row">

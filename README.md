@@ -21,7 +21,7 @@ To use it on a phone, host the folder anywhere static (GitHub Pages, Netlify, Cl
 | --- | --- |
 | **Today** | Greeting, week ring, the writing box, quick chips, hold-to-save, mood picker, today's card |
 | **Journal** | Stack of day cards, month dividers with summaries, quiet gap strips, filter and search drawer, Calendar view (tap the grid button or pinch) |
-| **Log** | Every day's text exactly as typed, newest first, with search and jump-to-date |
+| **Log** | Every day's text exactly as typed into the writing box (editing a card doesn't change it), newest first, with search and jump-to-date |
 | **Day card** | Full-screen card, 4 layouts (Classic, Poster, Receipt, Minimal), background tray with 48 backgrounds, favourites (press and hold), photo, edit, duplicate as template, share as image (9:16, 1:1, 4:5), delete |
 | **Overview** | Year heatmap, weekly rhythm vs target, streak in weeks, body balance, milestones, swipeable monthly recap |
 | **Settings** | Weekly target, units, week start, theme (Auto, Light, Dusk, Night), haptics, sound, hold-to-save, default background, export CSV / JSON, import, backup |
@@ -30,7 +30,7 @@ Navigation is a single floating pebble: swipe left and right between spaces, or 
 
 ### Your words on the card
 
-The card shows what you typed, unchanged: each line or comma becomes a bullet (number lists such as `5,5,5` stay together). A long entry gets smaller type and, if needed, a taller card, so nothing is cut off. The Log page keeps the same text with your own line breaks.
+The card shows what you typed, unchanged: each line or comma becomes a bullet (number lists such as `5,5,5` stay together). A long entry gets smaller type and, if needed, a taller card, so nothing is cut off. The Log page keeps the text from the writing box with your own line breaks; editing a card afterwards changes the card only.
 
 `js/parser.js`, a small offline keyword parser, still runs behind the scenes for the Overview totals, Journal filters and background suggestions. It does not change what the card shows.
 

@@ -50,6 +50,7 @@
     out.customExercises = out.customExercises || [];
     out.favorites = out.favorites || [];
     if (!obj.textCards) dropAutoNotes(out.entries);
+    for (const e of Object.values(out.entries)) if (typeof e.logText !== 'string') e.logText = e.rawText || '';
     return out;
   }
   /** Earlier versions copied unrecognised words into the card note. The card now shows the full text. */
@@ -116,12 +117,18 @@
   function getEntry(key) {
     return data.entries[key] || null;
   }
-  /** Save text for a day. mode 'append' adds to the day's existing text, 'replace' overwrites it. */
+  /**
+   * Save text for a day. rawText is what the card shows; logText is what the Log page keeps.
+   * 'append' is new text from the writing box and goes into both.
+   * 'replace' is an edit of the card's text and leaves the Log as it was.
+   */
   function saveEntry(key, text, mode = 'append') {
     const now = new Date().toISOString();
     const existing = data.entries[key];
     const raw = existing && mode === 'append' ? `${existing.rawText}\n${text}`.trim() : text.trim();
     const fields = buildEntryFields(raw);
+    if (!existing) fields.logText = raw;
+    else if (mode === 'append') fields.logText = `${existing.logText}\n${text}`.trim();
     const entry = existing
       ? { ...existing, ...fields, updated: now }
       : {

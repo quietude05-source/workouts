@@ -1,4 +1,4 @@
-/* Log: every day's workout as plain text, exactly as typed, newest first. */
+/* Log: every day's workout as plain text, exactly as typed, newest first. Card edits don't change it. */
 (function (DB) {
   const { $, esc } = DB.ui;
   const F = DB.format;
@@ -11,7 +11,7 @@
   function matches(e) {
     const q = query.trim().toLowerCase();
     if (!q) return true;
-    const hay = `${e.rawText} ${dayLabel(e.date)}`.toLowerCase();
+    const hay = `${e.logText} ${dayLabel(e.date)}`.toLowerCase();
     return q.split(/\s+/).every((w) => hay.includes(w));
   }
 
@@ -31,7 +31,7 @@
         month = e.date.slice(0, 7);
         head = `<h2 class="log-month display">${F.MONTHS[+month.slice(5) - 1]} ${month.slice(0, 4)}</h2>`;
       }
-      return `${head}<button class="log-day" data-date="${e.date}"><h3>${esc(dayLabel(e.date))}</h3><p class="log-text">${esc(e.rawText)}</p></button>`;
+      return `${head}<button class="log-day" data-date="${e.date}"><h3>${esc(dayLabel(e.date))}</h3><p class="log-text">${esc(e.logText)}</p></button>`;
     }).join('');
   }
 
