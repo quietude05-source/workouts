@@ -40,7 +40,9 @@
 
   const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   const isInstalled = () => isStandalone() || read('chaze.installed') === '1';
-  const canSend = () => allowed() && navigator.onLine !== false;
+  // trying the app out on your own computer must not add rows to the real sheet
+  const localCopy = () => /^(localhost|127\.0\.0\.1|)$/.test(location.hostname) && DB.config.STATS_URL.includes('script.google.com');
+  const canSend = () => allowed() && navigator.onLine !== false && !localCopy();
 
   async function send(event) {
     if (!canSend()) return;
