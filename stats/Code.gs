@@ -3,9 +3,10 @@
  *
  * Set up once (see stats/README.md): paste this into Extensions > Apps Script,
  * run setup(), then deploy as a web app. The app sends one small message per
- * visit. Nothing about workouts, and no names, is ever sent.
+ * visit, with nothing about workouts and no names.
  *
- * Tabs: "Overview" (totals), "Users" (one row per anonymous user), "Daily" (visits per day).
+ * Tabs: "Overview" (totals), "Users" (one row per anonymous user), "Daily" (visits per day),
+ * "Accounts" (each person's journal, encrypted on their device; unreadable here).
  * The stats page (stats.html on the app's site) reads them back, only with the password below.
  */
 // Change this to a password only you know, at least 8 characters, here in the Apps Script editor.
@@ -14,6 +15,10 @@ var PASSWORD = 'change-me';
 var USER_HEADERS = ['User ID', 'First visit', 'Last visit', 'Visits', 'Installed', 'Installed seen', 'Last opened as', 'Browser', 'Device', 'App version'];
 var MAX_USERS = 20000; // a stop for junk traffic
 var MAX_WRONG = 10; // wrong passwords before reading pauses for 10 minutes
+var MAX_ACCOUNTS = 20000;
+var MAX_JOURNAL = 4000000; // characters in one saved journal
+var PART = 45000; // a sheet cell holds 50,000 characters, so a journal is split across cells
+var ACCOUNT_HEADERS = ['Account', 'Check', 'Revision', 'Updated', 'Parts', 'Journal (locked; only its owner can open it)'];
 
 function setup() {
   var book = SpreadsheetApp.getActiveSpreadsheet();
@@ -57,9 +62,7 @@ function tab_(book, name) {
 
 /** Answers the stats page: the data only for the right password, with a pause after many wrong ones. */
 function answer_(key) {
-  var reply = function (body) {
-    return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
-  };
+  var reply = json_;
   if (PASSWORD === 'change-me' || PASSWORD.length < 8) return reply({ error: 'not-set' });
   var cache = CacheService.getScriptCache();
   var wrong = Number(cache.get('wrong')) || 0;
@@ -92,14 +95,19 @@ function read_() {
   };
 }
 
-/** The app posts visits here; the stats page posts { action: 'read', key } to get the numbers. */
+/** The app posts visits and saved journals here; the stats page posts { action: 'read', key }. */
 function doPost(e) {
   var reply = ContentService.createTextOutput('ok');
   var data;
+  var size;
   try {
-    if (!e || !e.postData || e.postData.contents.length > 1000) return reply;
+    if (!e || !e.postData) return reply;
+    size = e.postData.contents.length;
+    if (size > MAX_JOURNAL + 1000) return json_({ error: 'too-big' });
     data = JSON.parse(e.postData.contents);
   } catch (err) { return reply; }
+  if (data && data.action === 'account') return account_(data);
+  if (size > 1000) return reply;
   if (data && data.action === 'read') return answer_(String(data.key || ''));
   if (!data || !/^[a-z0-9-]{8,40}$/i.test(data.id) || (data.event !== 'visit' && data.event !== 'install')) return reply;
 
@@ -111,6 +119,90 @@ function doPost(e) {
     lock.releaseLock();
   }
   return reply;
+}
+
+function json_(body) {
+  return ContentService.createTextOutput(JSON.stringify(body)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Saved journals. The app encrypts them before sending, and sends a key derived from the
+ * password, never the password itself. Only a fingerprint of that key is kept here.
+ */
+function account_(d) {
+  var hex64 = /^[a-f0-9]{64}$/;
+  if (!hex64.test(d.user) || !hex64.test(d.key)) return json_({ error: 'bad' });
+  var writes = d.op === 'create' || d.op === 'save';
+  if (writes && (typeof d.data !== 'string' || !d.data || !/^[A-Za-z0-9+\/=]+$/.test(d.data))) return json_({ error: 'bad' });
+  if (writes && d.data.length > MAX_JOURNAL) return json_({ error: 'too-big' });
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var cache = CacheService.getScriptCache();
+    var tries = 'wrong-' + d.user;
+    var wrong = Number(cache.get(tries)) || 0;
+    if (wrong >= MAX_WRONG) return json_({ error: 'locked' });
+
+    var book = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = book.getSheetByName('Accounts');
+    if (!sheet) {
+      sheet = tab_(book, 'Accounts');
+      sheet.getRange(1, 1, 1, ACCOUNT_HEADERS.length).setValues([ACCOUNT_HEADERS]).setFontWeight('bold');
+      sheet.setFrozenRows(1);
+    }
+    var last = sheet.getLastRow();
+    // the letters in front keep the sheet from reading these as numbers or formulas
+    var found = last > 1 ? sheet.getRange(2, 1, last - 1, 1).createTextFinder('u' + d.user).matchEntireCell(true).findNext() : null;
+    var check = 'v' + fingerprint_(d.key);
+
+    if (d.op === 'create') {
+      if (found) return json_({ error: 'taken' });
+      if (last > MAX_ACCOUNTS) return json_({ error: 'full' });
+      store_(sheet, last + 1, d, check, 1, 0);
+      return json_({ rev: 1 });
+    }
+    if (!found) return json_({ error: 'no-account' });
+    var at = found.getRow();
+    var head = sheet.getRange(at, 1, 1, 5).getValues()[0];
+    if (head[1] !== check) {
+      cache.put(tries, String(wrong + 1), 600);
+      return json_({ error: 'wrong-password' });
+    }
+    var rev = Number(head[2]);
+    var parts = Number(head[4]);
+    var journal = function () {
+      return sheet.getRange(at, 6, 1, parts).getValues()[0].map(function (p) { return String(p).slice(1); }).join('');
+    };
+    if (d.op === 'load') return json_(d.rev === rev ? { same: true, rev: rev } : { rev: rev, data: journal() });
+    if (d.op === 'save') {
+      // saved from another device since this one last looked
+      if (d.base !== rev) return json_({ error: 'stale', rev: rev, data: journal() });
+      store_(sheet, at, d, check, rev + 1, parts);
+      return json_({ rev: rev + 1 });
+    }
+    if (d.op === 'delete') {
+      sheet.deleteRow(at);
+      return json_({ ok: true });
+    }
+    return json_({ error: 'bad' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function store_(sheet, at, d, check, rev, oldParts) {
+  var parts = [];
+  for (var i = 0; i < d.data.length; i += PART) parts.push('b' + d.data.slice(i, i + PART));
+  var row = ['u' + d.user, check, rev, new Date(), parts.length].concat(parts);
+  while (row.length < 5 + oldParts) row.push('');
+  if (row.length > sheet.getMaxColumns()) sheet.insertColumnsAfter(sheet.getMaxColumns(), row.length - sheet.getMaxColumns());
+  sheet.getRange(at, 1, 1, row.length).setValues([row]);
+}
+
+function fingerprint_(value) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, value)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
 }
 
 /** Keeps only plain characters, so nothing sent can act as a spreadsheet formula. */

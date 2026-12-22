@@ -160,7 +160,7 @@
         break;
       case 'share': shareSheet(entry.date); break;
       case 'del': {
-        const ok = await DB.ui.confirm('Delete this day, its card and its Log text? This can’t be undone, but a backup export keeps your history safe.', 'Delete', { danger: true, title: 'Delete this card?' });
+        const ok = await DB.ui.confirm('Delete this day, its card and its Log text? This can’t be undone.', 'Delete', { danger: true, title: 'Delete this card?' });
         if (ok) { DB.store.deleteEntry(entry.date); close(); DB.ui.toast('Card deleted.'); }
         break;
       }
