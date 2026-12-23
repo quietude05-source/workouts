@@ -325,12 +325,16 @@
     { id: 'gym', name: 'Gym Mode', items: [['Gym Floor', 'gym-floor', 0.5], ['Iron and Lime', 'iron-and-lime', 0.5],
       ['Morning Weights', 'morning-weights', 0.5], ['Bag Work', 'bag-work', 0.65], ['Spotlight Push-ups', 'spotlight-push-ups', 0.6]] },
     { id: 'outdoors', name: 'Great Outdoors', items: [['Sunset Rider', 'sunset-rider', 0.55], ['Summit', 'summit', 0.55],
-      ['Open Water', 'open-water', 0.4], ['Campfire', 'campfire', 0.85]] },
+      ['Open Water', 'open-water', 0.4], ['Campfire', 'campfire', 0.85],
+      ['Morning Swim', 'morning-swim', 0.6], ['Road Bike', 'road-bike', 0.5]] },
     { id: 'night', name: 'Night Sky and Winter', items: [['Shooting Star', 'shooting-star', 0.2], ['Cloud Sea', 'cloud-sea', 0.5],
-      ['Snow Lanterns', 'snow-lanterns', 0.55], ['Chimney Santa', 'chimney-santa', 0.6]] },
+      ['Snow Lanterns', 'snow-lanterns', 0.55], ['Chimney Santa', 'chimney-santa', 0.6],
+      ['Blue Aurora', 'blue-aurora', 0.6]] },
     { id: 'mood', name: 'Music and Mood', items: [['City Earphones', 'city-earphones', 0.25], ['Mixtape', 'mixtape', 0.6],
       ['Vinyl', 'vinyl', 0.55], ['Rainy Window', 'rainy-window', 0.4], ['Warm Lamp', 'warm-lamp', 0.25]] },
-    { id: 'fun', name: 'Just for Fun', items: [['Hamster Lifts', 'hamster-lifts', 0.65], ['Paris Dreamer', 'paris-dreamer', 0.8]] }
+    { id: 'fun', name: 'Just for Fun', items: [['Hamster Lifts', 'hamster-lifts', 0.65], ['Paris Dreamer', 'paris-dreamer', 0.8],
+      ['Pixel Dino', 'pixel-dino', 0]] },
+    { id: 'cars', name: 'Fast Cars', items: [['Pit Stop', 'pit-stop', 0.4], ['Race Day', 'race-day', 0.5]] }
   ];
   const LIGHT_PHOTOS = ['morning-weights']; // pale pictures take dark writing
   const photoSets = PHOTO_SETS.map((set) => ({
