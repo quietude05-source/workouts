@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chaze</string>
+    <color name="cream">#F3E9D2</color>
+    <style name="Chaze" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/cream</item>
+        <item name="android:statusBarColor">@color/cream</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#B4643C</item>
+        <!-- Some phones darken apps on their own; Chaze has its own dark theme. -->
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>
