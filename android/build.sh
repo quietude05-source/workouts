@@ -10,8 +10,8 @@ root="$(dirname "$here")"
 out="$(realpath -m "$1")"
 : "${CHAZE_KEYSTORE:?}" "${CHAZE_KEYPASS:?}"
 # Raise both for every new APK that is handed out.
-VERSION_CODE=1
-VERSION_NAME=1.0
+VERSION_CODE=2
+VERSION_NAME=1.1
 
 tools="${CHAZE_TOOLS:-$HOME/.cache/chaze-android}"
 mkdir -p "$tools"

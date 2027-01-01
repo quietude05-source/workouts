@@ -59,6 +59,7 @@
         <label class="toggle"><span>Hold to save<small>Turn off to save with a single tap</small></span><input type="checkbox" id="s-hold" ${s.holdToSave ? 'checked' : ''}></label>
         <label class="toggle"><span>Reduce motion<small>Animations become simple fades</small></span><input type="checkbox" id="s-rm" ${s.reduceMotion ? 'checked' : ''}></label>
       </section>
+      <section class="panel form"><div id="reminder-box"></div></section>
       <section class="panel form">
         <h3 class="section-h">Your data</h3>
         <div id="account-box">${accountBox()}</div>
@@ -119,6 +120,7 @@
     on('#s-stats', 'change', (e) => set({ shareStats: e.target.checked }));
     on('#s-rm', 'change', (e) => set({ reduceMotion: e.target.checked }));
     bindAccount();
+    DB.reminders.mountSettings($('#reminder-box', root));
     on('#x-update', 'click', () => DB.app.checkForUpdate());
     on('#x-erase', 'click', async () => {
       const signedIn = DB.account.signedIn;

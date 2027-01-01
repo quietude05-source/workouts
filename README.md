@@ -24,7 +24,7 @@ To use it on a phone, host the folder anywhere static (GitHub Pages, Netlify, Cl
 | **Log** | Every day's text exactly as typed into the writing box (editing a card doesn't change it), newest first, with search and jump-to-date |
 | **Day card** | Full-screen card, 4 layouts (Classic, Poster, Receipt, Minimal), background tray with 48 backgrounds, favourites (press and hold), photo, edit, duplicate as template, share as image (9:16, 1:1, 4:5), delete |
 | **Overview** | Daily streak (days in a row with a workout; a rest day ends it), weekly target and streak in weeks, year heatmap, weekly rhythm, milestones, swipeable monthly recap |
-| **Settings** | Weekly target, units, week start, theme (Auto, Light, Dusk, Night), haptics, sound, hold-to-save, default background, sign out, erase all data |
+| **Settings** | Weekly target, units, week start, theme (Auto, Light, Dusk, Night), haptics, sound, hold-to-save, default background, daily reminder, sign out, erase all data |
 
 Navigation is a single floating pebble: swipe left and right between spaces, or tap the pebble for the radial menu. On someone's first visit a "Click me" bubble sits over the pebble until it is tapped.
 
@@ -55,10 +55,12 @@ js/card.js              DOM card + canvas image export
 js/store.js             localStorage data layer
 js/account.js           name + password accounts: encrypts the journal and keeps the online copy level
 js/feedback.js          sends feedback to the sheet, holding it until the sheet has it
+js/reminders.js         the daily reminder
+push/                   the small server that sends it to browsers and iPhones
 cards/                  photo card pictures, by category
 js/views/*.js           the screens
 icons/                  logo (SVG + PNGs + favicon.ico) and the original source image
-tests/                  parser, streak and storage tests
+tests/                  parser, streak, storage and reminder tests
 scripts/                dev server, icon generator and release stamp
 android/                the Android app around the site, and the script that builds the APK
 ```
@@ -76,6 +78,13 @@ The app tells browsers it handles light and dark itself, which Chrome's automati
 ## Usage stats
 
 `js/usage.js` sends a random id, visit, install status, browser and device type to a Google Sheet owned by the app's owner, once `STATS_URL` is set in `js/config.js`. Users can turn it off in Settings. Setup: [`stats/README.md`](stats/README.md).
+
+## Daily reminder
+
+One notification a day at a time the person picks, skipped once something is written for that day. It is off until they turn it on in Settings, or accept the offer shown once after saving a workout. The choice stays on the device.
+
+- **Android app**: the phone does it alone (`Reminder.java`), also without internet. APKs before 1.1 cannot; Settings says so there.
+- **Browsers, and iPhones with the app on the Home Screen**: sent by [`push/`](push/README.md). While `PUSH_URL` in `js/config.js` is empty, the setting is hidden there.
 
 ## Releasing changes
 
