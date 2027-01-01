@@ -65,7 +65,7 @@ android/                the Android app around the site, and the script that bui
 
 ### Photo cards
 
-"More cool cards" on the day card asks for feedback once (drawbacks, a feature idea or improvement, and a feeling are required), then opens the pictures in `cards/` by category. To add one, put the file in its folder and add a line to `PHOTO_SETS` in `js/backgrounds.js`. Everything in `cards/` is public.
+"More cool cards" on the day card asks for feedback once (drawbacks, a feature idea or improvement, and a feeling are required), then opens the pictures in `cards/` by category. To add one, put the file in its folder and add a line to `PHOTO_SETS` in `js/backgrounds.js`. Everything in `cards/` is public. Sources and licenses for photos from the web are in [`cards/SOURCES.md`](cards/SOURCES.md).
 
 ## Browsers that override the theme
 
