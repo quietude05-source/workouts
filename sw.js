@@ -3,16 +3,16 @@
  * A new version is downloaded in the background and waits until the person taps Update
  * (or until the app is next started from closed). VERSION is stamped by `npm run release`.
  */
-const VERSION = 'cf51586baf';
+const VERSION = '066c5e842b';
 const CACHE = `chaze-${VERSION}`;
 const PICTURES = 'cards-v1'; // photo cards are kept once seen, across versions
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/config.js', 'js/logo.js', 'js/exercises.js', 'js/format.js', 'js/parser.js', 'js/stats.js', 'js/backgrounds.js',
-  'js/icons.js', 'js/store.js', 'js/card.js', 'js/ui.js', 'js/install.js', 'js/usage.js', 'js/account.js', 'js/feedback.js',
+  'js/icons.js', 'js/store.js', 'js/card.js', 'js/ui.js', 'js/install.js', 'js/usage.js', 'js/account.js', 'js/feedback.js', 'js/reminders.js',
   'js/views/today.js', 'js/views/daycard.js', 'js/views/journal.js', 'js/views/log.js',
   'js/views/overview.js', 'js/views/settings.js', 'js/views/gate.js', 'js/views/gallery.js', 'js/views/storage.js', 'js/app.js',
-  'icons/icon.svg', 'icons/logo-mark.svg', 'icons/favicon.ico', 'icons/favicon-16.png', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
+  'icons/icon.svg', 'icons/logo-mark.svg', 'icons/favicon.ico', 'icons/favicon-16.png', 'icons/favicon-32.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -52,4 +52,28 @@ self.addEventListener('fetch', (event) => {
     caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true })).then((hit) => hit || fetch(req).catch(() =>
       (req.mode === 'navigate' ? caches.open(CACHE).then((c) => c.match('index.html')) : Response.error())))
   );
+});
+
+// ---------- the daily reminder (js/reminders.js, push/worker.js) ----------
+// The message arrives empty; the words were left here by the app. Browsers insist that something is shown.
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    let plan = {};
+    try { plan = await (await (await caches.open('reminder-v1')).match('plan')).json(); } catch (e) { /* use the plain words */ }
+    const words = plan.words || ['Did you move today? One line is enough.'];
+    await self.registration.showNotification('Chaze', {
+      body: plan.skip === today ? 'Today is written down. Have a look at your card.' : words[Math.floor(now / 86400000) % words.length],
+      icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'reminder'
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: 'window' }).then((open) => {
+    const app = open.find((c) => !c.url.includes('stats.html'));
+    return app ? app.focus() : self.clients.openWindow('./?source=reminder#today');
+  }));
 });

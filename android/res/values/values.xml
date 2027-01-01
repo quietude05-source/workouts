@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Chaze</string>
+    <string name="reminder">Daily reminder</string>
     <color name="cream">#F3E9D2</color>
+    <color name="accent">#B4643C</color>
     <style name="Chaze" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/cream</item>
         <item name="android:statusBarColor">@color/cream</item>

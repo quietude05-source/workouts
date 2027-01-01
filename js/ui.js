@@ -112,6 +112,24 @@
       input.click();
     });
   }
+  /** Whether a picture is bright overall, so that writing on it should be dark. */
+  function isPale(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = 16; c.height = 16;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, 16, 16);
+        const px = ctx.getImageData(0, 0, 16, 16).data;
+        let sum = 0;
+        for (let i = 0; i < px.length; i += 4) sum += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+        resolve(sum / 256 > 150);
+      };
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
   /** Reads an image file and returns a downscaled JPEG data URL (keeps storage small). */
   function readPhoto(file, maxSide = 720) {
     return new Promise((resolve, reject) => {
@@ -134,5 +152,5 @@
     return ['Zeroth', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'][n] || `${n}th`;
   }
 
-  DB.ui = { $, $$, html, esc, toast, sheet, confirm: confirmSheet, haptic, sound, download, pickFile, readPhoto, reduceMotion, ordinal };
+  DB.ui = { $, $$, html, esc, toast, sheet, confirm: confirmSheet, haptic, sound, download, pickFile, readPhoto, isPale, reduceMotion, ordinal };
 })(globalThis.DB = globalThis.DB || {});

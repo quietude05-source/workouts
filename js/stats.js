@@ -173,7 +173,7 @@
       if (pbs[e.date]) newBests += pbs[e.date].length;
       const score = intensity(e) * 1000 + t.volumeKg / 10 + t.distanceKm * 10;
       if (score > bestScore) { bestScore = score; bestDay = e; }
-      if (e.backgroundId) bgCount[e.backgroundId] = (bgCount[e.backgroundId] || 0) + 1;
+      if (e.backgroundId && e.backgroundId !== 'own-photo') bgCount[e.backgroundId] = (bgCount[e.backgroundId] || 0) + 1;
     }
     const topBg = Object.entries(bgCount).sort((a, b) => b[1] - a[1])[0];
     return { prefix, sessions: list.length, km, newBests, bestDay, topBgId: topBg ? topBg[0] : null,

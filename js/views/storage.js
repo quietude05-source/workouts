@@ -3,8 +3,12 @@
   const { html, esc } = DB.ui;
   let sheet = null;
 
-  const photos = () => DB.store.entriesSorted('asc').filter((e) => e.photo);
-  const size = (e) => `${Math.max(1, Math.round(e.photo.length / 1024))} KB`;
+  /** Every photo taking up room: those added to a card, and those used as the whole card. */
+  const photos = () => DB.store.entriesSorted('asc').flatMap((e) => [
+    ...(e.photo ? [{ date: e.date, src: e.photo, kind: 'photo' }] : []),
+    ...(e.ownPhoto ? [{ date: e.date, src: e.ownPhoto.src, kind: 'card' }] : [])
+  ]);
+  const size = (p) => `${Math.max(1, Math.round(p.src.length / 1024))} KB${p.kind === 'card' ? ' · card background' : ''}`;
 
   function explain(noRoom) {
     if (noRoom) return 'There is no room for this photo, so it was not added. Your workouts are safe.';
@@ -19,14 +23,15 @@
       ? 'Remove a photo or two to make room. The workouts stay, but a removed photo can’t be brought back.'
       : 'Free up some space on your phone, then try again.';
     const body = html(`<div><p class="sheet-msg">${esc(explain(noRoom))}</p>${how ? `<p class="hint">${how}</p>` : ''}
-      ${blocked ? '' : `<div class="photo-list">${list.map((e) => `<div class="photo-row"><img src="${esc(e.photo)}" alt=""><span>${esc(DB.format.shortDate(e.date))} ${e.date.slice(0, 4)}<small>${size(e)}</small></span><button class="btn ghost small danger-text" data-remove="${e.date}" aria-label="Remove the photo from ${esc(DB.format.shortDate(e.date))}">Remove</button></div>`).join('')}</div>`}
+      ${blocked ? '' : `<div class="photo-list">${list.map((e) => `<div class="photo-row"><img src="${esc(e.src)}" alt=""><span>${esc(DB.format.shortDate(e.date))} ${e.date.slice(0, 4)}<small>${size(e)}</small></span><button class="btn ghost small danger-text" data-remove="${e.date}" data-kind="${e.kind}" aria-label="Remove the photo from ${esc(DB.format.shortDate(e.date))}">Remove</button></div>`).join('')}</div>`}
       <div class="sheet-btns"><button class="btn ghost" data-a="close">Close</button>${noRoom ? '' : '<button class="btn primary" data-a="retry">Try again</button>'}</div></div>`);
     body.addEventListener('click', (ev) => {
       const remove = ev.target.closest('[data-remove]');
       const a = ev.target.closest('[data-a]');
       if (remove) {
         const wasUnsaved = DB.store.unsaved;
-        DB.store.updateEntry(remove.dataset.remove, { photo: null }); // also tries the save again
+        if (remove.dataset.kind === 'card') DB.store.removeOwnPhoto(remove.dataset.remove);
+        else DB.store.updateEntry(remove.dataset.remove, { photo: null }); // also tries the save again
         if (!sheet) return; // that made enough room
         if (!wasUnsaved) DB.ui.toast('Photo removed.');
         sheet.body.replaceChildren(draw(noRoom));

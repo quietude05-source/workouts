@@ -281,6 +281,7 @@
       setTimeout(() => { DB.ui.haptic('medium'); DB.ui.sound('bell'); const ring = $('.week-ring', root); if (ring) ring.classList.add('glow'); DB.ui.toast('Week target met. Nicely done.'); }, 1100);
     }
     if (unlocked.length) setTimeout(() => DB.ui.toast(`Unlocked: ${unlocked.map((b) => b.name).join(', ')}`), 1800);
+    DB.reminders.offer();
     return entry;
   }
 

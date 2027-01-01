@@ -32,7 +32,7 @@
 
   function cardModel(entry, settings) {
     const d = F.parseKey(entry.date);
-    const bg = DB.backgrounds.byId(entry.backgroundId) || DB.backgrounds.all[0];
+    const bg = DB.backgrounds.forEntry(entry);
     const firstEx = entry.items[0] ? DB.store.exerciseById(entry.items[0].exerciseId) : null;
     return {
       bg,
