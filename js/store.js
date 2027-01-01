@@ -62,18 +62,24 @@
     }
   }
   let saveTimer = null;
-  function persist() {
+  let unsaved = ''; // why the newest changes are not on this device: '' (they are), 'full' or 'blocked'
+  function write() {
     try {
       localStorage.setItem(DB.config.STORAGE_KEY, JSON.stringify(data));
+      return '';
     } catch (e) {
-      console.warn('Save failed (storage full?)', e);
-      emit('storage-error');
+      console.warn('Save failed', e);
+      return e && (/quota/i.test(e.name) || e.code === 22) ? 'full' : 'blocked';
     }
   }
+  /** A failed save keeps the changes in memory, so a later one can still succeed (see views/storage.js). */
   function commit(what) {
     clearTimeout(saveTimer);
-    persist();
+    const before = unsaved;
+    unsaved = write();
     emit(what || 'change');
+    if (unsaved) emit('storage-error');
+    else if (before) emit('storage-ok');
   }
   function emit(what) {
     for (const fn of listeners) fn(what);
@@ -147,6 +153,25 @@
     Object.assign(e, patch, { updated: new Date().toISOString() });
     commit('entry');
     return e;
+  }
+  /** Puts a photo on a card, or leaves the card as it was when there is no room. Returns whether it fitted. */
+  function addPhoto(key, photo) {
+    const e = data.entries[key];
+    const before = { photo: e.photo, updated: e.updated };
+    Object.assign(e, { photo, updated: new Date().toISOString() });
+    if (write()) { Object.assign(e, before); return false; }
+    commit('entry');
+    return true;
+  }
+  /** Whether about one more photo would still fit. Browsers don't say how much room they give. */
+  function roomForPhoto() {
+    const KEY = 'room-check'; // not "chaze.…", which the Android app copies to the phone
+    try {
+      localStorage.setItem(KEY, 'x'.repeat(200000));
+      return true;
+    } catch (e) { return false; } finally {
+      try { localStorage.removeItem(KEY); } catch (e) { /* storage blocked */ }
+    }
   }
   function reparseAll() {
     for (const e of Object.values(data.entries)) Object.assign(e, buildEntryFields(e.rawText));
@@ -224,7 +249,8 @@
     load, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     get settings() { return data.settings; },
     get data() { return data; },
-    getEntry, saveEntry, updateEntry, deleteEntry, entriesSorted, reparseAll,
+    get unsaved() { return unsaved; }, retrySave() { commit('retry'); return !unsaved; },
+    getEntry, saveEntry, updateEntry, addPhoto, roomForPhoto, deleteEntry, entriesSorted, reparseAll,
     updateSettings, toggleFavorite, isUnlocked, refreshUnlocks,
     allExercises, exerciseById, resolveId,
     merge, eraseAll, uid

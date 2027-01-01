@@ -176,8 +176,8 @@
     if (!file) return;
     try {
       const data = await DB.ui.readPhoto(file);
-      DB.store.updateEntry(entry.date, { photo: data });
-      DB.ui.toast('Photo added to the card.');
+      if (!DB.store.addPhoto(entry.date, data)) { DB.views.storage.noRoom(); return; }
+      DB.ui.toast(DB.store.roomForPhoto() ? 'Photo added to the card.' : 'Photo added. Storage is almost full, so remove an old photo soon.');
     } catch (err) { DB.ui.toast('Could not read that photo.'); }
   }
 

@@ -50,6 +50,7 @@
     const sessions = DB.stats.sessionList(entries);
     const streak = DB.stats.streakWeeks(entries, settings, today);
     const longest = DB.stats.longestStreak(entries, settings);
+    const days = DB.stats.dayStreak(entries, today);
     const km = sessions.reduce((s, e) => s + DB.stats.entryTotals(e).distanceKm, 0);
     const vol = sessions.reduce((s, e) => s + DB.stats.entryTotals(e).volumeKg, 0);
     const miles = DB.stats.milestones(entries, settings, DB.store.resolveId);
@@ -60,6 +61,7 @@
       return;
     }
     root.innerHTML = `<header class="space-head"><h1 class="display">Overview</h1><div class="head-tools"><button class="btn ghost small" id="recap-btn">Monthly recap</button></div></header>
+      <section class="panel streak-panel day-streak"><div class="streak-num display">${days.current}</div><div class="streak-text"><b>day${days.current === 1 ? '' : 's'} in a row</b><p class="hint">Days with a workout, one after another.${days.current && !days.doneToday ? ' Log today to keep it going.' : ''} Best: ${days.best}.</p></div></section>
       <section class="panel streak-panel"><div class="streak-num display">${streak}</div><div class="streak-text"><b>week${streak === 1 ? '' : 's'} in a row on target</b><p class="hint">A week counts when you reach your weekly target, so rest days never break it. Best: ${longest}.</p></div>
         <div class="target-row"><b>Your weekly target</b><div class="stepper"><button class="icon-btn" data-step="-1" aria-label="Fewer sessions"${settings.weeklyTarget <= 1 ? ' disabled' : ''}>−</button><b>${settings.weeklyTarget}</b><button class="icon-btn" data-step="1" aria-label="More sessions"${settings.weeklyTarget >= 14 ? ' disabled' : ''}>+</button></div></div></section>
       <section class="panel totals"><div class="stat"><b>${sessions.length}</b><span>sessions</span></div><div class="stat"><b>${esc(F.distance(km, settings.distanceUnit))}</b><span>distance</span></div><div class="stat"><b>${Math.round(F.weightIn(vol, 'kg', settings.weightUnit)).toLocaleString('en-US')}</b><span>${settings.weightUnit} lifted</span></div></section>

@@ -116,6 +116,8 @@
   const VERSION_KEY = 'chaze.version';
 
   function applyUpdate() {
+    // reloading would lose what the phone had no room for
+    if (DB.store.unsaved && !DB.store.retrySave()) { DB.views.storage.open(); return; }
     // keep anything half-typed across the reload
     const draft = DB.views.today.getDraft();
     if (draft) { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch (e) { /* private mode */ } }
@@ -229,11 +231,18 @@
     DB.views.log.mount($('#v-log'));
     DB.views.overview.mount($('#v-overview'));
     DB.views.settings.mount($('#v-settings'));
+    DB.views.storage.init();
     DB.store.subscribe((what) => { if (what === 'settings' || what === 'import') applyTheme(); if (what === 'settings' || what === 'import' || what === 'erase') DB.install.refresh(); });
     DB.store.refreshUnlocks();
     applyTheme();
     setInterval(applyTheme, 5 * 60 * 1000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) applyTheme(); });
+    let day = DB.format.dateKey();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      applyTheme();
+      // left open overnight: the streak, the week and "today" have moved on
+      if (day !== DB.format.dateKey()) { day = DB.format.dateKey(); DB.views.today.render(); DB.views.overview.render(); }
+    });
     const start = (location.hash || '').replace('#', '');
     current = indexOf(start) >= 0 ? start : 'today';
     updatePebble();
