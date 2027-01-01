@@ -116,7 +116,7 @@
         DB.ui.haptic('select'); DB.ui.sound('paper');
         const slot = $('.dc-card-slot .card', overlay);
         if (slot && !DB.ui.reduceMotion()) slot.classList.add('xfade');
-        DB.store.updateEntry(entry.date, { backgroundId: bg.id });
+        DB.store.updateEntry(entry.date, { backgroundId: bg.id, ownPhoto: null });
       });
     };
     $$('.swatch', tray).forEach(bind);
@@ -205,7 +205,7 @@
     const entry = DB.store.getEntry(key);
     if (!entry) return;
     const s = DB.ui.sheet({ title: 'Share this card',
-      body: `<p class="hint">Choose a size. The card is exported as a crisp image${DB.backgrounds.byId(entry.backgroundId).animated ? ' (animated backgrounds export as a still)' : ''}.</p>
+      body: `<p class="hint">Choose a size. The card is exported as a crisp image${DB.backgrounds.forEntry(entry).animated ? ' (animated backgrounds export as a still)' : ''}.</p>
         <div class="sheet-btns col"><button class="btn primary" data-f="9:16">Story · 9:16</button><button class="btn" data-f="1:1">Post · 1:1</button><button class="btn" data-f="4:5">Card · 4:5</button></div>` });
     s.body.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-f]'); if (!b) return;

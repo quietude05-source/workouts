@@ -67,6 +67,8 @@ android/                the Android app around the site, and the script that bui
 
 "More cool cards" on the day card asks for feedback once (drawbacks, a feature idea or improvement, and a feeling are required), then opens the pictures in `cards/` by category. To add one, put the file in its folder and add a line to `PHOTO_SETS` in `js/backgrounds.js`. Everything in `cards/` is public.
 
+"Choose from your phone" on the same page makes the person's own photo the card. It is shrunk to 1080 px and kept with that day's entry (`ownPhoto`), never in `cards/`, and is dropped when they pick another background.
+
 ## Browsers that override the theme
 
 The app tells browsers it handles light and dark itself, which Chrome's automatic dark theme respects. Some browsers (Samsung Internet in particular) still apply their own dark mode. In those, Settings shows the steps to turn it off, under Theme.

@@ -184,7 +184,7 @@
       const e = entries[key];
       const ok = e && (ui.filter === 'all' && !ui.query.trim() ? true : matches(e));
       if (e && ok) {
-        const bg = DB.backgrounds.byId(e.backgroundId) || DB.backgrounds.all[0];
+        const bg = DB.backgrounds.forEntry(e);
         cells += `<button class="cal-cell has${e.isRest ? ' rest' : ''}${key === today ? ' today' : ''}" data-date="${key}" style="background-image:${DB.backgrounds.dataUri(bg)};color:${bg.ink}" aria-label="${esc(shortDate(key))}"><span>${d}</span></button>`;
       } else cells += `<span class="cal-cell empty${key === today ? ' today' : ''}"><span>${d}</span></span>`;
     }

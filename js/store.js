@@ -148,6 +148,20 @@
     commit('entry');
     return e;
   }
+  /** Makes the person's own photo ({ src, pale }) the card's background. Returns false, changing nothing, if it does not fit. */
+  function setOwnPhoto(key, ownPhoto) {
+    const e = data.entries[key];
+    const before = { ...e };
+    Object.assign(e, { ownPhoto, backgroundId: DB.backgrounds.OWN_ID, updated: new Date().toISOString() });
+    try {
+      localStorage.setItem(DB.config.STORAGE_KEY, JSON.stringify(data));
+    } catch (err) {
+      data.entries[key] = before;
+      return false;
+    }
+    commit('entry');
+    return true;
+  }
   function reparseAll() {
     for (const e of Object.values(data.entries)) Object.assign(e, buildEntryFields(e.rawText));
     commit('entry');
@@ -224,7 +238,7 @@
     load, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     get settings() { return data.settings; },
     get data() { return data; },
-    getEntry, saveEntry, updateEntry, deleteEntry, entriesSorted, reparseAll,
+    getEntry, saveEntry, updateEntry, setOwnPhoto, deleteEntry, entriesSorted, reparseAll,
     updateSettings, toggleFavorite, isUnlocked, refreshUnlocks,
     allExercises, exerciseById, resolveId,
     merge, eraseAll, uid

@@ -337,22 +337,32 @@
     { id: 'cars', name: 'Fast Cars', items: [['Pit Stop', 'pit-stop', 0.4], ['Race Day', 'race-day', 0.5]] }
   ];
   const LIGHT_PHOTOS = ['morning-weights']; // pale pictures take dark writing
+  /** Writing colours for a picture, and a soft wash so the words stay readable over it: top, middle, bottom. */
+  const photoLook = (pale) => ({
+    ink: pale ? INK_DARK : INK_LIGHT, inkSoft: pale ? '#47433F' : '#EAE6DF',
+    scrim: pale ? ['rgba(255,255,255,.62)', 'rgba(255,255,255,.55)', 'rgba(255,255,255,.74)'] : ['rgba(0,0,0,.5)', 'rgba(0,0,0,.28)', 'rgba(0,0,0,.6)']
+  });
   const photoSets = PHOTO_SETS.map((set) => ({
     id: set.id,
     name: set.name,
-    items: set.items.map(([name, file, focus]) => {
-      const pale = LIGHT_PHOTOS.includes(file);
-      return {
-        id: `photo-${file}`, collection: `photo-${set.id}`, name, photo: `cards/${set.id}/${file}.jpg`, focus, locked: false, animated: false,
-        ink: pale ? INK_DARK : INK_LIGHT, inkSoft: pale ? '#47433F' : '#EAE6DF',
-        // a soft wash so the words stay readable over the picture: top, middle, bottom
-        scrim: pale ? ['rgba(255,255,255,.62)', 'rgba(255,255,255,.55)', 'rgba(255,255,255,.74)'] : ['rgba(0,0,0,.5)', 'rgba(0,0,0,.28)', 'rgba(0,0,0,.6)']
-      };
-    })
+    items: set.items.map(([name, file, focus]) => ({
+      ...photoLook(LIGHT_PHOTOS.includes(file)),
+      id: `photo-${file}`, collection: `photo-${set.id}`, name, photo: `cards/${set.id}/${file}.jpg`, focus, locked: false, animated: false
+    }))
   }));
   const photos = photoSets.flatMap((set) => set.items);
 
   function byId(id) { return all.find((b) => b.id === id) || photos.find((b) => b.id === id) || null; }
+  // ---------- the person's own photo ----------
+  const OWN_ID = 'own-photo';
+  /** The background of one card. An own photo lives on its entry ({ src, pale }), not in the catalogue. */
+  function forEntry(entry) {
+    const own = entry.ownPhoto;
+    if (entry.backgroundId === OWN_ID && own && /^data:image\/[a-z]+;base64,[\w+/=]+$/.test(own.src)) {
+      return { ...photoLook(own.pale), id: OWN_ID, collection: OWN_ID, name: 'Your photo', photo: own.src, focus: 0.5, locked: false, animated: false };
+    }
+    return byId(entry.backgroundId) || all[0];
+  }
   function svg(bg) {
     if (!cache.has(bg.id)) cache.set(bg.id, gen[bg.gen](bg));
     return cache.get(bg.id);
@@ -385,6 +395,6 @@
     return pick('earth');
   }
 
-  DB.backgrounds = { all, collections: COLLECTIONS.map((c) => ({ id: c.id, name: c.name, feel: c.feel })), byId, svg, dataUri, suggest, photoSets,
+  DB.backgrounds = { all, collections: COLLECTIONS.map((c) => ({ id: c.id, name: c.name, feel: c.feel })), byId, forEntry, OWN_ID, svg, dataUri, suggest, photoSets,
     INK_DARK, INK_LIGHT, contrast, luminance };
 })(globalThis.DB = globalThis.DB || {});

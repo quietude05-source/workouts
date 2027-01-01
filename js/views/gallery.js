@@ -79,11 +79,30 @@
 
   function categories() {
     const sets = DB.backgrounds.photoSets;
-    frame('More cool cards', `<p class="hint">Pick a category.</p><div class="gallery-grid">${sets.map((s) => tile(s.items[0], s.name, `${s.items.length} pictures`, `data-set="${s.id}"`)).join('')}</div>`);
+    const entry = DB.store.getEntry(entryKey);
+    const own = entry && entry.ownPhoto ? DB.backgrounds.forEntry({ ...entry, backgroundId: DB.backgrounds.OWN_ID }) : null;
+    frame('More cool cards', `<button class="own-photo" id="gl-own">${own && own.photo ? `<img src="${own.photo}" alt="">` : `<i>${DB.icon('photo', 24)}</i>`}<span>${own && own.photo ? 'Choose another photo' : 'Choose from your phone'}<small>Use your own photo as the card</small></span></button>
+      <p class="hint">Or pick a category.</p><div class="gallery-grid">${sets.map((s) => tile(s.items[0], s.name, `${s.items.length} pictures`, `data-set="${s.id}"`)).join('')}</div>`);
+    $('#gl-own', screen).addEventListener('click', ownPhoto);
     $('.gallery-grid', screen).addEventListener('click', (e) => {
       const b = e.target.closest('[data-set]');
       if (b) pictures(sets.find((s) => s.id === b.dataset.set));
     });
+  }
+
+  async function ownPhoto() {
+    const key = entryKey;
+    const file = await DB.ui.pickFile('image/*');
+    if (!file) return;
+    try {
+      const src = await DB.ui.readPhoto(file, 1080);
+      const pale = await DB.ui.isPale(src);
+      if (!DB.store.getEntry(key)) return;
+      if (!DB.store.setOwnPhoto(key, { src, pale })) { DB.ui.toast('No room for this photo. Remove an old card photo first.'); return; }
+      DB.ui.haptic('select'); DB.ui.sound('paper');
+      close();
+      DB.ui.toast('Your new card is ready. Tap Share to save it.');
+    } catch (err) { DB.ui.toast('Could not read that photo.'); }
   }
 
   function pictures(set) {
@@ -94,7 +113,7 @@
       if (!b) return;
       DB.ui.haptic('select'); DB.ui.sound('paper');
       close();
-      DB.store.updateEntry(entryKey, { backgroundId: b.dataset.bg });
+      DB.store.updateEntry(entryKey, { backgroundId: b.dataset.bg, ownPhoto: null });
       DB.ui.toast('Your new card is ready. Tap Share to save it.');
     });
   }
