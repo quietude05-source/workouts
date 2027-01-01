@@ -154,14 +154,21 @@
     commit('entry');
     return e;
   }
-  /** Puts a photo on a card, or leaves the card as it was when there is no room. Returns whether it fitted. */
-  function addPhoto(key, photo) {
-    const e = data.entries[key];
-    const before = { photo: e.photo, updated: e.updated };
-    Object.assign(e, { photo, updated: new Date().toISOString() });
-    if (write()) { Object.assign(e, before); return false; }
+  /** Applies a change that carries a photo, or leaves the card as it was when there is no room. Returns whether it fitted. */
+  function patchIfRoom(key, patch) {
+    const before = data.entries[key];
+    data.entries[key] = { ...before, ...patch, updated: new Date().toISOString() };
+    if (write()) { data.entries[key] = before; return false; }
     commit('entry');
     return true;
+  }
+  /** Puts a photo on a card. Returns whether it fitted. */
+  const addPhoto = (key, photo) => patchIfRoom(key, { photo });
+  /** Makes the person's own photo ({ src, pale }) the card's background. Returns whether it fitted. */
+  const setOwnPhoto = (key, ownPhoto) => patchIfRoom(key, { ownPhoto, backgroundId: DB.backgrounds.OWN_ID });
+  /** Takes the own photo off a card, which goes back to a suggested background. */
+  function removeOwnPhoto(key) {
+    return updateEntry(key, { ownPhoto: null, backgroundId: DB.backgrounds.suggest(data.entries[key], data.settings.defaultBackground, isUnlocked) });
   }
   /** Whether about one more photo would still fit. Browsers don't say how much room they give. */
   function roomForPhoto() {
@@ -250,7 +257,7 @@
     get settings() { return data.settings; },
     get data() { return data; },
     get unsaved() { return unsaved; }, retrySave() { commit('retry'); return !unsaved; },
-    getEntry, saveEntry, updateEntry, addPhoto, roomForPhoto, deleteEntry, entriesSorted, reparseAll,
+    getEntry, saveEntry, updateEntry, addPhoto, setOwnPhoto, removeOwnPhoto, roomForPhoto, deleteEntry, entriesSorted, reparseAll,
     updateSettings, toggleFavorite, isUnlocked, refreshUnlocks,
     allExercises, exerciseById, resolveId,
     merge, eraseAll, uid
