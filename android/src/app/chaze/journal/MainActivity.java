@@ -10,6 +10,7 @@ import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
@@ -52,6 +53,7 @@ public class MainActivity extends Activity {
     static final String PATH = "/workouts/";
     static final String HOME = "https://" + HOST + PATH + "?source=pwa";
     private static final int PICK_PHOTO = 1;
+    private static final int ASK_NOTIFY = 2;
 
     private static final Map<String, String> TYPES = new HashMap<String, String>();
     static {
@@ -250,6 +252,14 @@ public class MainActivity extends Activity {
         photoReply = null;
     }
 
+    @Override public void onRequestPermissionsResult(int request, String[] names, int[] results) {
+        if (request == ASK_NOTIFY) answerNotify();
+    }
+
+    private void answerNotify() {
+        web.evaluateJavascript("window.chazeNotifyAnswer && window.chazeNotifyAnswer(" + Reminder.allowed(this) + ")", null);
+    }
+
     /** Back closes whatever is open, then returns to Today, then leaves the app. */
     @Override public void onBackPressed() {
         web.evaluateJavascript("!!(window.chazeBack && window.chazeBack())", new ValueCallback<String>() {
@@ -259,7 +269,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); Reminder.clear(this); }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { closeWeb(); super.onDestroy(); }
 
@@ -278,6 +288,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void keep(String key, String value) { keep.set(key, value); }
         @JavascriptInterface public void stopKeeping() { keep.clear(); }
         @JavascriptInterface public void siteSaved() { keep.setSiteSaved(); }
+        @JavascriptInterface public void remind(String plan) { Reminder.plan(MainActivity.this, plan); }
+        @JavascriptInterface public boolean canNotify() { return Reminder.allowed(MainActivity.this); }
+        /** Android 13 and newer ask the person; the answer goes to window.chazeNotifyAnswer. */
+        @JavascriptInterface public void askNotify() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, ASK_NOTIFY);
+                    else answerNotify();
+                }
+            });
+        }
+        @JavascriptInterface public void notifySettings() {
+            Intent open = Build.VERSION.SDK_INT >= 26
+                    ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())
+                    : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+            try { startActivity(open); } catch (ActivityNotFoundException e) { /* no such screen on this phone */ }
+        }
         @JavascriptInterface public void ready() {
             runOnUiThread(new Runnable() {
                 @Override public void run() { uncover(); }

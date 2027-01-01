@@ -101,6 +101,7 @@ input[type="checkbox"]::after { content: ""; position: absolute; top: 3px; left:
 input[type="checkbox"]:checked { background: var(--calm); }
 input[type="checkbox"]:checked::after { transform: translateX(20px); }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; font-weight: 600; }
+.toggle input[type="time"] { width: auto; flex: none; }
 .toggle small { display: block; font-weight: 500; color: var(--ink-soft); font-size: .8rem; }
 .stepper { display: flex; align-items: center; gap: 14px; }
 .theme-help { margin: -4px 0 14px; padding: 12px 14px; border-radius: 18px; background: var(--paper); font-size: .84rem; line-height: 1.45; }

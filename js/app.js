@@ -242,6 +242,7 @@
     DB.views.gate.init();
     DB.usage.init();
     DB.feedback.init();
+    DB.reminders.init();
     restoreDraft();
     menuHint();
     registerSW();
