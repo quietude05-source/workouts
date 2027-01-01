@@ -3,6 +3,7 @@
 (function (DB) {
   const { $, $$, html, esc } = DB.ui;
   const F = DB.format;
+  const { shortDate } = F;
   const FILTERS = [['all', 'All'], ['strength', 'Strength'], ['cardio', 'Cardio'], ['outdoor', 'Outdoor'], ['mobility', 'Mobility'], ['sport', 'Sport']];
   let root = null; let list = null;
   let ui = { mode: 'stack', filter: 'all', query: '', drawer: false, calMonth: null };
@@ -25,11 +26,6 @@
     if (!q) return true;
     const hay = searchText(e);
     return q.split(/\s+/).every((w) => hay.includes(w));
-  }
-
-  function shortDate(key) {
-    const d = F.parseKey(key);
-    return `${F.WEEKDAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${F.MONTHS[d.getMonth()].slice(0, 3)}`;
   }
 
   function render() {
@@ -112,7 +108,9 @@
 
   function gapStrip(from, to, days) {
     const label = days === 1 ? shortDate(from) : `${shortDate(from)} – ${shortDate(to)}`;
-    return html(`<div class="strip gap" aria-label="${days} quiet day${days === 1 ? '' : 's'}"><span>${esc(label)}</span><i>${days === 1 ? 'quiet' : `${days} quiet days`}</i></div>`);
+    const b = html(`<button class="strip gap" aria-label="${esc(label)}, ${days} quiet day${days === 1 ? '' : 's'}. Log a missed workout"><span>${esc(label)}</span><i>${days === 1 ? 'quiet' : `${days} quiet days`} · log</i></button>`);
+    b.addEventListener('click', () => DB.views.today.logDay(to));
+    return b;
   }
   function restStrip(e) {
     const b = html(`<button class="strip rest"><span>${esc(shortDate(e.date))}</span><i>rest day${e.mood ? ' · ' + esc(e.mood.toLowerCase()) : ''}</i></button>`);
@@ -184,9 +182,10 @@
       const e = entries[key];
       const ok = e && (ui.filter === 'all' && !ui.query.trim() ? true : matches(e));
       if (e && ok) {
-        const bg = DB.backgrounds.byId(e.backgroundId) || DB.backgrounds.all[0];
+        const bg = DB.backgrounds.forEntry(e);
         cells += `<button class="cal-cell has${e.isRest ? ' rest' : ''}${key === today ? ' today' : ''}" data-date="${key}" style="background-image:${DB.backgrounds.dataUri(bg)};color:${bg.ink}" aria-label="${esc(shortDate(key))}"><span>${d}</span></button>`;
-      } else cells += `<span class="cal-cell empty${key === today ? ' today' : ''}"><span>${d}</span></span>`;
+      } else if (!e && key <= today) cells += `<button class="cal-cell empty${key === today ? ' today' : ''}" data-log="${key}" aria-label="${esc(shortDate(key))}, nothing logged. Log a workout"><span>${d}</span></button>`;
+      else cells += `<span class="cal-cell empty"><span>${d}</span></span>`;
     }
     const sum = DB.stats.monthSummary(entries, y, m - 1, DB.store.resolveId);
     list.innerHTML = `<div class="cal"><div class="cal-nav"><button class="icon-btn" data-nav="-1" aria-label="Previous month">${DB.icon('chevron').replace('<svg', '<svg style="transform:scaleX(-1)"')}</button><div><h2 class="display">${F.MONTHS[m - 1]} <small>${y}</small></h2><p>${esc(DB.stats.summaryLine(sum, settings))}</p></div><button class="icon-btn" data-nav="1" aria-label="Next month">${DB.icon('chevron')}</button></div>
@@ -200,6 +199,8 @@
       }
       const c = ev.target.closest('[data-date]');
       if (c) DB.app.openDay(c.dataset.date);
+      const empty = ev.target.closest('[data-log]');
+      if (empty) DB.views.today.logDay(empty.dataset.log);
     };
   }
 

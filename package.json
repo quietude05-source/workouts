@@ -5,7 +5,7 @@
   "description": "A calm workout journal PWA. Type what you did, get a card.",
   "scripts": {
     "start": "node scripts/serve.js 8080",
-    "test": "node tests/parser.test.js && node --no-warnings tests/push.test.mjs && node scripts/release.js --check",
+    "test": "node tests/parser.test.js && node tests/streak-and-storage.test.js && node --no-warnings tests/push.test.mjs && node scripts/release.js --check",
     "release": "node scripts/release.js",
     "icons": "node scripts/make-icons.js"
   },

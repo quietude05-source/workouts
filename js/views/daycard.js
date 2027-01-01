@@ -116,7 +116,7 @@
         DB.ui.haptic('select'); DB.ui.sound('paper');
         const slot = $('.dc-card-slot .card', overlay);
         if (slot && !DB.ui.reduceMotion()) slot.classList.add('xfade');
-        DB.store.updateEntry(entry.date, { backgroundId: bg.id });
+        DB.store.updateEntry(entry.date, { backgroundId: bg.id, ownPhoto: null });
       });
     };
     $$('.swatch', tray).forEach(bind);
@@ -176,8 +176,8 @@
     if (!file) return;
     try {
       const data = await DB.ui.readPhoto(file);
-      DB.store.updateEntry(entry.date, { photo: data });
-      DB.ui.toast('Photo added to the card.');
+      if (!DB.store.addPhoto(entry.date, data)) { DB.views.storage.noRoom(); return; }
+      DB.ui.toast(DB.store.roomForPhoto() ? 'Photo added to the card.' : 'Photo added. Storage is almost full, so remove an old photo soon.');
     } catch (err) { DB.ui.toast('Could not read that photo.'); }
   }
 
@@ -205,7 +205,7 @@
     const entry = DB.store.getEntry(key);
     if (!entry) return;
     const s = DB.ui.sheet({ title: 'Share this card',
-      body: `<p class="hint">Choose a size. The card is exported as a crisp image${DB.backgrounds.byId(entry.backgroundId).animated ? ' (animated backgrounds export as a still)' : ''}.</p>
+      body: `<p class="hint">Choose a size. The card is exported as a crisp image${DB.backgrounds.forEntry(entry).animated ? ' (animated backgrounds export as a still)' : ''}.</p>
         <div class="sheet-btns col"><button class="btn primary" data-f="9:16">Story · 9:16</button><button class="btn" data-f="1:1">Post · 1:1</button><button class="btn" data-f="4:5">Card · 4:5</button></div>` });
     s.body.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-f]'); if (!b) return;

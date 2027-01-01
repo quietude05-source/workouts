@@ -230,7 +230,7 @@
   }
 
   function changed(what) {
-    if (!session || merging || what === 'storage-error' || what === 'erase') return;
+    if (!session || merging || /^(storage-|retry)/.test(what) || what === 'erase') return;
     session.pending = true;
     write();
     clearTimeout(timer);
