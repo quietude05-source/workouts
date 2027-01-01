@@ -323,20 +323,27 @@
   // [name, file, how far down the picture the card should look (0 top, 1 bottom)]
   const PHOTO_SETS = [
     { id: 'gym', name: 'Gym Mode', items: [['Gym Floor', 'gym-floor', 0.5], ['Iron and Lime', 'iron-and-lime', 0.5],
-      ['Morning Weights', 'morning-weights', 0.5], ['Bag Work', 'bag-work', 0.65], ['Spotlight Push-ups', 'spotlight-push-ups', 0.6]] },
+      ['Morning Weights', 'morning-weights', 0.5], ['Bag Work', 'bag-work', 0.65], ['Spotlight Push-ups', 'spotlight-push-ups', 0.6],
+      ['Iron Pair', 'iron-pair', 0.5], ['Friday Night Lights', 'friday-night-lights', 0.45], ['Old Court', 'old-court', 0.3]] },
     { id: 'outdoors', name: 'Great Outdoors', items: [['Sunset Rider', 'sunset-rider', 0.55], ['Summit', 'summit', 0.55],
       ['Open Water', 'open-water', 0.4], ['Campfire', 'campfire', 0.85],
-      ['Morning Swim', 'morning-swim', 0.6], ['Road Bike', 'road-bike', 0.5]] },
+      ['Morning Swim', 'morning-swim', 0.6], ['Road Bike', 'road-bike', 0.5],
+      ['Beach Run', 'beach-run', 0.6], ['Golden Surfer', 'golden-surfer', 0.75], ['Inside the Wave', 'inside-the-wave', 0.5],
+      ['Top of the World', 'top-of-the-world', 0.6], ['Sunrise Ridge', 'sunrise-ridge', 0.5], ['Misty Road', 'misty-road', 0.6],
+      ['Forest Light', 'forest-light', 0.5]] },
     { id: 'night', name: 'Night Sky and Winter', items: [['Shooting Star', 'shooting-star', 0.2], ['Cloud Sea', 'cloud-sea', 0.5],
       ['Snow Lanterns', 'snow-lanterns', 0.55], ['Chimney Santa', 'chimney-santa', 0.6],
-      ['Blue Aurora', 'blue-aurora', 0.6]] },
+      ['Blue Aurora', 'blue-aurora', 0.6],
+      ['Tent Under Stars', 'tent-under-stars', 0.75], ['Purple Milky Way', 'purple-milky-way', 0.6],
+      ['Crescent Moon', 'crescent-moon', 0.75]] },
     { id: 'mood', name: 'Music and Mood', items: [['City Earphones', 'city-earphones', 0.25], ['Mixtape', 'mixtape', 0.6],
-      ['Vinyl', 'vinyl', 0.55], ['Rainy Window', 'rainy-window', 0.4], ['Warm Lamp', 'warm-lamp', 0.25]] },
+      ['Vinyl', 'vinyl', 0.55], ['Rainy Window', 'rainy-window', 0.4], ['Warm Lamp', 'warm-lamp', 0.25],
+      ['Spotlight Solo', 'spotlight-solo', 0.5]] },
     { id: 'fun', name: 'Just for Fun', items: [['Hamster Lifts', 'hamster-lifts', 0.65], ['Paris Dreamer', 'paris-dreamer', 0.8],
       ['Pixel Dino', 'pixel-dino', 0]] },
-    { id: 'cars', name: 'Fast Cars', items: [['Pit Stop', 'pit-stop', 0.4], ['Race Day', 'race-day', 0.5]] }
+    { id: 'cars', name: 'Fast Cars', items: [['Pit Stop', 'pit-stop', 0.4], ['Race Day', 'race-day', 0.5], ['Chrome at Sunset', 'chrome-at-sunset', 0.5]] }
   ];
-  const LIGHT_PHOTOS = ['morning-weights']; // pale pictures take dark writing
+  const LIGHT_PHOTOS = ['morning-weights', 'beach-run']; // pale pictures take dark writing
   /** Writing colours for a picture, and a soft wash so the words stay readable over it: top, middle, bottom. */
   const photoLook = (pale) => ({
     ink: pale ? INK_DARK : INK_LIGHT, inkSoft: pale ? '#47433F' : '#EAE6DF',

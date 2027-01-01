@@ -67,7 +67,7 @@ android/                the Android app around the site, and the script that bui
 
 ### Photo cards
 
-"More cool cards" on the day card asks for feedback once (drawbacks, a feature idea or improvement, and a feeling are required), then opens the pictures in `cards/` by category. To add one, put the file in its folder and add a line to `PHOTO_SETS` in `js/backgrounds.js`. Everything in `cards/` is public.
+"More cool cards" on the day card asks for feedback once (drawbacks, a feature idea or improvement, and a feeling are required), then opens the pictures in `cards/` by category. To add one, put the file in its folder and add a line to `PHOTO_SETS` in `js/backgrounds.js`. Everything in `cards/` is public. Sources and licenses for photos from the web are in [`cards/SOURCES.md`](cards/SOURCES.md).
 
 "Choose from your phone" on the same page makes the person's own photo the card. It is shrunk to 1080 px and kept with that day's entry (`ownPhoto`), never in `cards/`, and is dropped when they pick another background.
 

@@ -3,7 +3,7 @@
  * A new version is downloaded in the background and waits until the person taps Update
  * (or until the app is next started from closed). VERSION is stamped by `npm run release`.
  */
-const VERSION = 'a13b83daaf';
+const VERSION = '066c5e842b';
 const CACHE = `chaze-${VERSION}`;
 const PICTURES = 'cards-v1'; // photo cards are kept once seen, across versions
 const ASSETS = [
