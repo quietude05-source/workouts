@@ -8,7 +8,7 @@ Any static file server works (a service worker needs `https://` or `localhost`).
 
 ```bash
 npm start            # http://localhost:8080  (zero dependencies)
-npm test             # parser unit tests
+npm test             # unit tests
 ```
 
 The app shows an **Install app** banner whenever it is opened in a browser and is not installed. Where the browser offers its own install prompt the button opens it; otherwise (Samsung Internet, Firefox, Safari, iPhone browsers, in-app browsers) it shows short steps for that browser. Closing the banner or cancelling the install hides it for two and a half minutes, then it comes back. It is hidden in the installed app. Logic is in `js/install.js`.
@@ -19,11 +19,11 @@ To use it on a phone, host the folder anywhere static (GitHub Pages, Netlify, Cl
 
 | Space | What it does |
 | --- | --- |
-| **Today** | Greeting, week ring, the writing box, quick chips, hold-to-save, mood picker, today's card |
-| **Journal** | Stack of day cards, month dividers with summaries, quiet gap strips, filter and search drawer, Calendar view (tap the grid button or pinch) |
+| **Today** | Greeting, week ring, the writing box, quick chips, hold-to-save, mood picker, today's card, daily streak, **Missed a day?** to log a workout for an earlier date |
+| **Journal** | Stack of day cards, month dividers with summaries, quiet gap strips, filter and search drawer, Calendar view (tap the grid button or pinch). Tap an empty day or a quiet gap to log it |
 | **Log** | Every day's text exactly as typed into the writing box (editing a card doesn't change it), newest first, with search and jump-to-date |
 | **Day card** | Full-screen card, 4 layouts (Classic, Poster, Receipt, Minimal), background tray with 48 backgrounds, favourites (press and hold), photo, edit, duplicate as template, share as image (9:16, 1:1, 4:5), delete |
-| **Overview** | Weekly target and streak in weeks, year heatmap, weekly rhythm, milestones, swipeable monthly recap |
+| **Overview** | Daily streak (days in a row with a workout; a rest day ends it), weekly target and streak in weeks, year heatmap, weekly rhythm, milestones, swipeable monthly recap |
 | **Settings** | Weekly target, units, week start, theme (Auto, Light, Dusk, Night), haptics, sound, hold-to-save, default background, sign out, erase all data |
 
 Navigation is a single floating pebble: swipe left and right between spaces, or tap the pebble for the radial menu. On someone's first visit a "Click me" bubble sits over the pebble until it is tapped.
@@ -58,7 +58,7 @@ js/feedback.js          sends feedback to the sheet, holding it until the sheet 
 cards/                  photo card pictures, by category
 js/views/*.js           the screens
 icons/                  logo (SVG + PNGs + favicon.ico) and the original source image
-tests/                  parser tests
+tests/                  parser, streak and storage tests
 scripts/                dev server, icon generator and release stamp
 android/                the Android app around the site, and the script that builds the APK
 ```
@@ -104,6 +104,10 @@ To rename the app: `js/config.js` (`APP_NAME`, `APP_SHORT_NAME`, `APP_SLUG` for 
 ## Data
 
 Stored in `localStorage` under `chaze.v1` as one JSON document. Every record carries `id`, `created` and `updated` so cloud sync and friend features can be added later without changing the shape. The plan's six tables map to: `entries` (with `items`, each carrying its `sets` or cardio fields inline), `customExercises` on top of the built-in library, and `unlocked` for backgrounds. Derived values (weekly count, streak, personal bests, totals, heatmap intensity) are computed, not stored.
+
+### When storage is full
+
+Browsers give the app a few MB, and card photos use most of it. A save that does not fit stays in memory and opens a sheet (`js/views/storage.js`) that says so and lets the person remove photos; the save is tried again after each one. A photo that does not fit is not added. Until a save succeeds, Today shows "Not saved on this phone" and the Update button will not reload the app.
 
 ### Accounts
 

@@ -43,6 +43,25 @@
     return g;
   }
 
+  // ---------- days ----------
+  /**
+   * Days in a row with a workout, worked out from every saved day. The current run may end yesterday,
+   * because today is not over yet. Rest days and empty days end a run.
+   */
+  function dayStreak(entries, today = F.dateKey()) {
+    const days = new Set(sessionList(entries).map((e) => e.date).filter((d) => d <= today));
+    const doneToday = days.has(today);
+    let current = 0;
+    for (let d = doneToday ? today : F.addDays(today, -1); days.has(d); d = F.addDays(d, -1)) current++;
+    let best = 0; let run = 0; let prev = null;
+    for (const d of days) { // already oldest first
+      run = prev && F.addDays(prev, 1) === d ? run + 1 : 1;
+      best = Math.max(best, run);
+      prev = d;
+    }
+    return { current, best, doneToday };
+  }
+
   // ---------- weeks ----------
   function weekCounts(entries, settings) {
     const counts = {};
@@ -228,7 +247,7 @@
   }
 
   DB.stats = {
-    isSession, sessionList, entryTotals, primaryCategory, filterGroups, weekCounts, streakWeeks, longestStreak,
+    isSession, sessionList, entryTotals, primaryCategory, filterGroups, dayStreak, weekCounts, streakWeeks, longestStreak,
     weeklyRhythm, sessionsThisWeek, daysSinceLast, personalBests, entryHasPB,
     intensity, monthSummary, summaryLine, milestones, monthsActive
   };

@@ -27,6 +27,8 @@
     stack: '<rect x="5" y="9" width="14" height="10" rx="3"/><path d="M7.5 5.5h9"/>',
     lock: '<rect x="5.5" y="11" width="13" height="9" rx="3"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
     heart: '<path d="M12 19.5S4.5 15 4.5 9.8A3.8 3.8 0 0 1 12 8.2a3.8 3.8 0 0 1 7.5 1.6c0 5.2-7.5 9.7-7.5 9.7z"/>',
+    flame: '<path d="M12 3.5c.6 3.2 5.5 5.2 5.5 10.2a5.5 5.5 0 0 1-11 0c0-2 .9-3.4 2-4.5.3 1.4 1 2.2 1.8 2.5C10 8.6 10.5 5.5 12 3.5z"/>',
+    calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     chevron: '<path d="M9 6l6 6-6 6"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'

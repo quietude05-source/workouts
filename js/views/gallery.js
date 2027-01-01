@@ -98,10 +98,10 @@
       const src = await DB.ui.readPhoto(file, 1080);
       const pale = await DB.ui.isPale(src);
       if (!DB.store.getEntry(key)) return;
-      if (!DB.store.setOwnPhoto(key, { src, pale })) { DB.ui.toast('No room for this photo. Remove an old card photo first.'); return; }
+      if (!DB.store.setOwnPhoto(key, { src, pale })) { DB.views.storage.noRoom(); return; }
       DB.ui.haptic('select'); DB.ui.sound('paper');
       close();
-      DB.ui.toast('Your new card is ready. Tap Share to save it.');
+      DB.ui.toast(DB.store.roomForPhoto() ? 'Your new card is ready. Tap Share to save it.' : 'Your new card is ready. Storage is almost full, so remove an old photo soon.');
     } catch (err) { DB.ui.toast('Could not read that photo.'); }
   }
 

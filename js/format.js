@@ -144,12 +144,17 @@
     d.setDate(d.getDate() - diff);
     return dateKey(d);
   }
+  /** "Wed 30 Dec" */
+  function shortDate(key) {
+    const d = parseKey(key);
+    return `${WEEKDAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+  }
   const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
     'August', 'September', 'October', 'November', 'December'];
 
   DB.format = {
     KG_PER_LB, KM_PER_MI, round, trimNum, toKg, weightIn, clock, duration, distance, pace, weight,
-    sets, itemSummary, bullets, dateKey, parseKey, addDays, daysBetween, weekStartKey, WEEKDAYS, MONTHS
+    sets, itemSummary, bullets, dateKey, parseKey, addDays, daysBetween, weekStartKey, shortDate, WEEKDAYS, MONTHS
   };
 })(globalThis.DB = globalThis.DB || {});
